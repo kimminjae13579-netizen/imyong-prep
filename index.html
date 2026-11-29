@@ -802,6 +802,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .qbase.qteam{background:#E6F4EA;color:#2F7A3E;margin-left:6px}
 .faq.tadm{border-left-color:#2F9E44}
 .qto.off{opacity:.5;cursor:default}
+.bar .clova{text-decoration:none;background:#03C75A;border-color:#03C75A;color:#fff;white-space:nowrap}.bar .clova:hover{background:#02B351}
 .qwt{color:#2F7A3E;font-weight:700;margin-left:4px}
 .qansb{margin-left:8px}
 .rqb{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.rqb .gdhint{flex:1;min-width:200px}
@@ -3663,6 +3664,7 @@ async function openEditor(kind, rec, file) {
             ${vboxHtml}</section>`;
   const ov = document.createElement('div'); ov.className = 'ov ed' + (uni ? ' uni' : '');
   ov.innerHTML = `<div class="bar"><button class="btn ghost" data-a="close">← 뒤로가기</button><div class="t">${K.name} 연습 기록</div>
+      ${isIntv ? '<a class="btn small clova" href="https://clovanote.naver.com/" target="_blank" rel="noopener" title="클로바노트를 새 탭으로 열어요 (쓰던 기록은 그대로)">🎙 클로바노트 바로가기</a>' : ''}
       ${isUpload ? '' : `${noMedia ? '' : '<button class="btn small ghost" data-a="dl" title="파일로 저장">⬇ <span id="dlW">영상</span></button>'}<button class="btn small ghost danger" data-a="del">삭제</button>`}
       <button class="btn primary" data-a="save">저장</button></div>
     ${uni ? `<div class="body">
