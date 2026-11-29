@@ -1442,7 +1442,7 @@ function renderHome() {
    「닫기」는 하루, 「일주일 동안 보지 않기」는 7일 동안 안 뜸 ('imysync:noticeHide' = 다시 뜰 수 있는 시각, 이 컴퓨터에만) */
 const NOTICE_END = new Date('2026-12-07T00:00:00+09:00').getTime();
 // 시험 중: true면 「닫기」·「일주일 동안 보지 않기」를 눌러도 첫 화면을 열 때마다 뜸 (시험이 끝나면 false로)
-const NOTICE_TEST = true;
+const NOTICE_TEST = false;
 let noticeShown = false;
 function showNotice() {
   const now = Date.now();
