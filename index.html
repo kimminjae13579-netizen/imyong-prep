@@ -1275,7 +1275,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function modal(title, html, buttons, onOpen) {
   const root = $('#modalRoot');
   root.innerHTML = `<div class="modal"><div class="box"><div class="mh">${title}</div><div class="mb">${html}</div>
-    <div class="mf">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger' : ''}" data-i="${i}">${b.label}</button>`).join('')}</div></div></div>`;
+    <div class="mf">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger' : ''}" data-i="${esc(i)}">${b.label}</button>`).join('')}</div></div></div>`;
   const m = root.firstChild, box = $('.box', m);
   m.onclick = e => { if (e.target === m) closeModal(); };
   $$('.mf button', box).forEach(b => b.onclick = async () => { const d = buttons[+b.dataset.i]; if (d.onClick && await d.onClick(box) === false) return; closeModal(); });
@@ -1433,7 +1433,7 @@ const TILES = [
 ];
 function renderHome() {
   app().innerHTML = `
-    <nav class="tiles" aria-label="임용 준비 메뉴">${TILES.map(t => `<a class="tile ${t.sec}" href="${t.href}"><span class="tic">${t.icon}</span><span class="tnm">${t.name}</span></a>`).join('')}</nav>`;   // 관리자에게 요청은 위쪽 📮 단추로
+    <nav class="tiles" aria-label="임용 준비 메뉴">${TILES.map(t => `<a class="tile ${t.sec}" href="${esc(t.href)}"><span class="tic">${t.icon}</span><span class="tnm">${t.name}</span></a>`).join('')}</nav>`;   // 관리자에게 요청은 위쪽 📮 단추로
   hubHooks();
   gdShow();
   if (!noticeShown) { noticeShown = true; setTimeout(showNotice, 250); }
@@ -1589,7 +1589,7 @@ function gdPanel() {
   const cur = teams.find(t => t.id === GD.team);
   el.innerHTML = `<div class="gdme"><span>👤 ${esc(me?.name || '')} <small>${esc(me?.email || '')}</small></span><span>${me?.admin ? '<button class="btn small" data-gd="admin">🛠 관리 페이지</button>' : ''}<button class="btn small ghost" data-gd="logout">로그아웃</button></span></div>
     <h3 class="gdpart">내 스터디</h3>
-    ${teams.length ? `<div class="tmlist">${teams.map(t => `<label class="tmrow ${t.id === GD.team ? 'on' : ''}"><input type="radio" name="gdTeam" value="${t.id}" ${t.id === GD.team ? 'checked' : ''}><b>${esc(t.name)}</b>${t.leader === me.email ? '<span class="qbase">팀장</span>' : ''}</label>`).join('')}</div>`
+    ${teams.length ? `<div class="tmlist">${teams.map(t => `<label class="tmrow ${t.id === GD.team ? 'on' : ''}"><input type="radio" name="gdTeam" value="${esc(t.id)}" ${t.id === GD.team ? 'checked' : ''}><b>${esc(t.name)}</b>${t.leader === me.email ? '<span class="qbase">팀장</span>' : ''}</label>`).join('')}</div>`
       : '<p class="gdhint">아직 들어간 스터디가 없어요. 새로 만들거나, 팀장에게 받은 초대 링크를 열어 주세요.</p>'}
     <div class="gdnew"><input type="text" id="gdNewName" placeholder="새 스터디 이름 (예: 국어 화요팀)" maxlength="40"><button class="btn primary" data-gd="create">＋ 새 스터디 만들기</button></div>
     ${cur ? `<div class="tmbox" id="gdTeamBox"><p class="gdhint">스터디 정보를 불러오는 중…</p></div>` : ''}`;
@@ -1616,7 +1616,7 @@ async function gdAdmin() {
   const rows = j.teams.sort((a, b) => b.used - a.used);
   const box = modal('🛠 관리 페이지', `<p class="gdhint">스터디 ${rows.length}개 · 전체 <b>${fmtMB(j.total)}</b> (R2 10GB까지 무료, 그 뒤 1GB당 월 약 $0.015)</p>
     <table class="admtbl"><thead><tr><th>스터디</th><th>팀장</th><th>팀원</th><th>공간</th><th>만든 날</th><th></th></tr></thead><tbody>
-    ${rows.map(t => `<tr><td>${esc(t.name)}</td><td><small>${esc(t.leader)}</small></td><td>${t.people ? `<details><summary>${t.members}명</summary>${t.people.sort((x, y) => y.leader - x.leader).map(p => `<div class="admp">${p.leader ? '👑 ' : ''}${esc(p.name || '이름 없음')} <small>${esc(p.email)}${p.used ? ' · ' + fmtMB(p.used) : ''}</small></div>`).join('')}</details>` : t.members}</td><td>${fmtMB(t.used)}</td><td><small>${dstr(t.created)}</small></td><td><button class="btn small danger" data-adm="${t.id}" data-n="${esc(t.name)}">삭제</button></td></tr>`).join('')}
+    ${rows.map(t => `<tr><td>${esc(t.name)}</td><td><small>${esc(t.leader)}</small></td><td>${t.people ? `<details><summary>${t.members}명</summary>${t.people.sort((x, y) => y.leader - x.leader).map(p => `<div class="admp">${p.leader ? '👑 ' : ''}${esc(p.name || '이름 없음')} <small>${esc(p.email)}${p.used ? ' · ' + fmtMB(p.used) : ''}</small></div>`).join('')}</details>` : t.members}</td><td>${fmtMB(t.used)}</td><td><small>${dstr(t.created)}</small></td><td><button class="btn small danger" data-adm="${esc(t.id)}" data-n="${esc(t.name)}">삭제</button></td></tr>`).join('')}
     </tbody></table>`, [{label: '닫기', primary: true}]);
   box.classList.add('gdbox');
   $$('[data-adm]', box).forEach(b => b.onclick = async () => {
@@ -1721,7 +1721,7 @@ function renderLib(fid = null) {
   const docs = q ? D.docs.filter(d => (fid ? inFold(d) : true) && libNorm(d.title).includes(q)) : D.docs.filter(inFold);
   const folds = fid || q ? '' : FS.length ? `<div class="folds">${FS.map(f => {
       const n = D.docs.filter(d => d.folder === f.id).length;
-      return `<div class="fold lfold" data-id="${f.id}" role="link" tabindex="0" aria-label="${esc(f.name)} 폴더 열기">
+      return `<div class="fold lfold" data-id="${esc(f.id)}" role="link" tabindex="0" aria-label="${esc(f.name)} 폴더 열기">
         <div class="nm">${esc(f.name)}</div><div class="mt">${n}개</div>
         <button class="iconbtn fed" data-f="edit" title="폴더 이름 바꾸기·지우기" aria-label="${esc(f.name)} 폴더 이름 바꾸기">✎</button></div>`;
     }).join('')}</div>` : '';
@@ -1730,7 +1730,7 @@ function renderLib(fid = null) {
     <div id="libList">${folds}
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       const a = D.ann(d.id);
-      return `<div class="card doc" data-id="${d.id}"><div class="nm">📄 ${esc(d.title)}</div>
+      return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">📄 ${esc(d.title)}</div>
         <div class="mt">${q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))} · ` : ''}${d.pages}쪽${a.memos.length ? ` · 📝 ${a.memos.length}` : ''}${a.bms.length ? ` · 🔖 ${a.bms.length}` : ''}</div>
         <button class="iconbtn mv" title="다른 폴더로 옮기기" aria-label="다른 폴더로 옮기기">📁</button>
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
@@ -1785,7 +1785,7 @@ function moveLibDoc(d) {
   const FS = D.libFolders, now = FS.some(f => f.id === d.folder) ? d.folder : '';
   if (!FS.length) return toast('먼저 자료실에서 ＋ 폴더 만들기를 해 주세요.');
   modal('📁 옮기기', `<div class="fl"><label for="mvTo">'${esc(d.title)}'을(를) 어디로 옮길까요?</label>
-    <select id="mvTo"><option value="">자료실 맨 바깥</option>${FS.map(f => `<option value="${f.id}"${f.id === now ? ' selected' : ''}>📁 ${esc(f.name)}</option>`).join('')}</select></div>`, [
+    <select id="mvTo"><option value="">자료실 맨 바깥</option>${FS.map(f => `<option value="${esc(f.id)}"${f.id === now ? ' selected' : ''}>📁 ${esc(f.name)}</option>`).join('')}</select></div>`, [
     {label: '취소'},
     {label: '옮기기', primary: true, onClick: box => {
       const to = $('#mvTo', box).value || null;
@@ -1806,8 +1806,8 @@ function makePad(root, key, onClose) {
     <div class="padtools">
       <div class="padmode" role="group" aria-label="쓰는 방법"><button data-pm="type" class="on" title="키보드로 쓰기">⌨️ 글</button><button data-pm="pen" title="펜으로 쓰기">✏️ 펜</button><button data-pm="erase" title="펜 글씨 지우기">🧽 지우개</button></div>
       <div class="padink">
-        <span class="pcols">${PAD_COLS.map((c, i) => `<button class="pcol ${i ? '' : 'on'}" data-c="${c}" style="--k:${c}" title="펜 색" aria-label="펜 색 ${i + 1}"></button>`).join('')}</span>
-        <span class="pws">${PAD_WS.map((w, i) => `<button class="pw ${i ? '' : 'on'}" data-w="${w}" title="펜 굵기" aria-label="펜 굵기 ${i + 1}"><i style="width:${w * 2 + 3}px;height:${w * 2 + 3}px"></i></button>`).join('')}</span>
+        <span class="pcols">${PAD_COLS.map((c, i) => `<button class="pcol ${i ? '' : 'on'}" data-c="${esc(c)}" style="--k:${c}" title="펜 색" aria-label="펜 색 ${i + 1}"></button>`).join('')}</span>
+        <span class="pws">${PAD_WS.map((w, i) => `<button class="pw ${i ? '' : 'on'}" data-w="${esc(w)}" title="펜 굵기" aria-label="펜 굵기 ${i + 1}"><i style="width:${w * 2 + 3}px;height:${w * 2 + 3}px"></i></button>`).join('')}</span>
         <span class="sp"></span>
         <button class="iconbtn" data-p="undo" title="펜 되돌리기" aria-label="펜 되돌리기">↶</button>
         <button class="iconbtn" data-p="clear" title="펜 글씨 모두 지우기" aria-label="펜 글씨 모두 지우기">🗑</button>
@@ -1830,7 +1830,7 @@ function makePad(root, key, onClose) {
   let cur = lsGet(CK, ''); if (!pads().some(p => p.id === cur)) cur = '';
   const tabsEl = $('.padtabs', root);
   const tabs = () => {
-    tabsEl.innerHTML = pads().map(p => `<button class="padtab ${p.id === cur ? 'on' : ''}" role="tab" aria-selected="${p.id === cur}" data-pt="${p.id}" title="${p.id === cur ? '한 번 더 누르면 이름 바꾸기' : esc(p.name)}">${esc(p.name)}</button>`).join('')
+    tabsEl.innerHTML = pads().map(p => `<button class="padtab ${p.id === cur ? 'on' : ''}" role="tab" aria-selected="${p.id === cur}" data-pt="${esc(p.id)}" title="${p.id === cur ? '한 번 더 누르면 이름 바꾸기' : esc(p.name)}">${esc(p.name)}</button>`).join('')
       + `<button class="iconbtn padren" data-p="ren" title="이 메모장 이름 바꾸기" aria-label="이 메모장 이름 바꾸기">✎</button><button class="padadd" data-p="add">＋ 메모 추가</button>`;
     tabsEl.querySelector('.padtab.on')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   };
@@ -1951,7 +1951,7 @@ function makePad(root, key, onClose) {
 let PV = null;
 // 형광펜 메모 색: 노랑·파랑·초록·보라 (예전 메모는 색이 없으면 초록)
 const HC = [['y', '노랑'], ['b', '파랑'], ['g', '초록'], ['p', '보라']];
-const HC_DOTS = k => HC.map(([c, n]) => `<button class="hcd" data-hc="${c}" data-${k}="${c}" title="${n}" aria-label="${n}"></button>`).join('');
+const HC_DOTS = k => HC.map(([c, n]) => `<button class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(n)}" aria-label="${esc(n)}"></button>`).join('');
 const hcOf = m => m.color || 'g';
 function pvColorUi() {
   const ov = PV.ov, pen = PV.pen, only = PV.only || '';
@@ -2079,7 +2079,7 @@ function pvBuild() {
   for (let n = 1; n <= PV.n; n++) {
     const d = document.createElement('div'); d.className = 'pg'; d.dataset.n = n;
     d.style.width = w + 'px'; d.style.height = h + 'px';
-    d.innerHTML = PV.img ? `<img src="${PV.img}" alt="">` : `<canvas></canvas><span class="no">${n}</span>`;
+    d.innerHTML = PV.img ? `<img src="${esc(PV.img)}" alt="">` : `<canvas></canvas><span class="no">${n}</span>`;
     wrap.appendChild(d); PV.rows.push(d); if (PV.pdf) PV.obs.observe(d);
   }
   pvMarks(); pvDrawHl();
@@ -2141,7 +2141,7 @@ function pvOpenMemo(id, isNew) {
   PV.sel = id; pvMarks();
   const drop = () => { PV.ann.memos = PV.ann.memos.filter(x => x !== m); PV.sel = null; pvSave(); pvMarks(); };
   const colRow = m.rects?.length ? `<div class="mcolrow">형광펜 색 ${HC_DOTS('mc')}</div>` : '';
-  modal(`📝 내 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${m.page}쪽</span>`, `${colRow}<textarea id="mmTa" rows="9" style="width:100%;font-size:16px;line-height:1.6" placeholder="메모를 써 주세요.">${esc(m.text)}</textarea>`, [
+  modal(`📝 내 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(m.page)}쪽</span>`, `${colRow}<textarea id="mmTa" rows="9" style="width:100%;font-size:16px;line-height:1.6" placeholder="메모를 써 주세요.">${esc(m.text)}</textarea>`, [
     {label: '🗑 삭제', danger: true, onClick: () => { if (m.text.trim() && !confirm('이 메모를 삭제할까요?')) return false; drop(); }},
     {label: '완료', primary: true, onClick: () => { if (isNew && !m.text.trim()) drop(); else { PV.sel = null; pvMarks(); } }}
   ], box => {
@@ -2160,7 +2160,7 @@ function pvMarks() {
     if (m.rects?.length) {   // 형광펜 메모
       const el = document.createElement('div'); el.className = `mhl${PV.sel === m.id ? ' sel' : ''}`; el.dataset.id = m.id; el.dataset.hc = hcOf(m); el.title = m.text.slice(0, 80);
       hlFill(el, m.rects, '내 메모'); d.appendChild(el);
-    } else d.insertAdjacentHTML('beforeend', `<div class="mpin ${PV.sel === m.id ? 'sel' : ''}" data-id="${m.id}" style="left:${m.x * 100}%;top:${m.y * 100}%" title="${esc(m.text.slice(0, 80))}">📝</div>`);
+    } else d.insertAdjacentHTML('beforeend', `<div class="mpin ${PV.sel === m.id ? 'sel' : ''}" data-id="${esc(m.id)}" style="left:${m.x * 100}%;top:${m.y * 100}%" title="${esc(m.text.slice(0, 80))}">📝</div>`);
   }
   for (const b of PV.ann.bms) PV.rows[b.page]?.insertAdjacentHTML('beforeend', `<div class="ribbon" title="${esc(b.title)}"></div>`);
   $('#pvBm', PV.ov).classList.toggle('on', PV.ann.bms.some(b => b.page === PV.cur));
@@ -2168,7 +2168,7 @@ function pvMarks() {
 function pvSide() {
   const a = PV.ann, side = $('.pvside', PV.ov);
   const bms = [...a.bms].sort((x, y) => x.page - y.page);
-  side.innerHTML = `<h4>🔖 책갈피</h4>${bms.length ? bms.map(b => `<div class="bmi" data-id="${b.id}"><span class="t">${esc(b.title)}</span><span class="p">${b.page}쪽</span>
+  side.innerHTML = `<h4>🔖 책갈피</h4>${bms.length ? bms.map(b => `<div class="bmi" data-id="${esc(b.id)}"><span class="t">${esc(b.title)}</span><span class="p">${esc(b.page)}쪽</span>
       <button class="iconbtn" data-b="ren" title="이름 바꾸기">✎</button><button class="iconbtn" data-b="del" title="지우기">✕</button></div>`).join('') : '<div class="none">없음</div>'}`;
   $$('.bmi', side).forEach(r => r.onclick = e => {
     const b = a.bms.find(x => x.id === r.dataset.id), act = e.target.closest('[data-b]')?.dataset.b;
@@ -2197,9 +2197,9 @@ function pvClose() {
 function renderTemplates() {
   const list = D.templates;
   app().innerHTML = `<div class="lhead"><h1 class="h1">만능틀</h1><button class="btn primary edonly" id="addTpl">＋ 틀 추가</button></div>
-    <div class="list" style="margin-bottom:10px">${SHEET_TPLS.map(b => `<div class="card row" data-b="${b.id}"><span class="ic">📄</span>
+    <div class="list" style="margin-bottom:10px">${SHEET_TPLS.map(b => `<div class="card row" data-b="${esc(b.id)}"><span class="ic">📄</span>
       <div class="bd"><div class="nm">${esc(b.title)}</div><div class="mt">문제지 ${b.sheets.length}장 · 눌러 볼 곳 ${b.regions.length}군데</div></div></div>`).join('')}</div>
-    ${list.length ? `<div class="list">${list.map(t => `<div class="card row" data-id="${t.id}"><span class="ic">🧩</span>
+    ${list.length ? `<div class="list">${list.map(t => `<div class="card row" data-id="${esc(t.id)}"><span class="ic">🧩</span>
       <div class="bd"><div class="nm">${esc(t.title)}</div><div class="mt">${t.fileName ? '📎 ' + esc(t.fileName) + ' · ' : ''}신경 쓸 점 ${t.points.length}개</div></div>
       <button class="btn small edonly" data-e="edit">편집</button></div>`).join('')}</div>`
     : (editing ? `<div class="empty"><span class="ic">🧩</span>＋ 틀 추가로 기출 양식을 올리고 신경 쓸 점을 적어 주세요.</div>` : '')}`;
@@ -2343,7 +2343,7 @@ function openSheets(t) {
   ov.innerHTML = `<div class="bar"><button class="btn ghost" data-a="close">← 뒤로가기</button><div class="t">${esc(t.title)}</div></div>
     <div class="body"><div class="shwrap">
       <div class="shpages">${t.sheets.map((s, i) => `<figure class="shpage"><figcaption>${esc(s.name)}</figcaption><div class="shimg"><img src="${encodeURI(s.src)}" alt="${esc(s.name)}">
-        ${t.regions.filter(r => r.sheet === i).map(r => `<button class="hit ${r.lab === 'b' ? 'lb' : ''}" data-r="${r.id}" style="left:${r.rect[0] * 100}%;top:${r.rect[1] * 100}%;width:${(r.rect[2] - r.rect[0]) * 100}%;height:${(r.rect[3] - r.rect[1]) * 100}%" title="${esc(r.label)}"><span>${esc(r.label)}</span></button>`).join('')}</div></figure>`).join('')}</div>
+        ${t.regions.filter(r => r.sheet === i).map(r => `<button class="hit ${r.lab === 'b' ? 'lb' : ''}" data-r="${esc(r.id)}" style="left:${r.rect[0] * 100}%;top:${r.rect[1] * 100}%;width:${(r.rect[2] - r.rect[0]) * 100}%;height:${(r.rect[3] - r.rect[1]) * 100}%" title="${esc(r.label)}"><span>${esc(r.label)}</span></button>`).join('')}</div></figure>`).join('')}</div>
       ${t.board ? `<button class="btn primary shgo" data-a="board">칠판으로 가기 →</button>` : ''}
     </div></div>`;
   $('#ovRoot').appendChild(ov); document.body.style.overflow = 'hidden';
@@ -2381,7 +2381,7 @@ function openBoard(t) {
           <div class="btip"></div></div>` : ''}
         ${t.boardChecklist ? `<div class="bdcheck hidden"><div class="bnh"><b>실연 체크리스트</b><button class="iconbtn" data-a="cclose" title="닫기" aria-label="닫기">✕</button></div>
           <div class="cklist"></div></div>` : ''}</div>
-      <div class="bdtray">${CHALKS.map((k, i) => `<button class="chalk spot" data-n="${k.id}" title="${k.n}" aria-label="${k.n}" style="--k:${k.c}">${i ? '' : '<svg class="chalkring" viewBox="0 0 120 56" aria-hidden="true"><path d="M62 4 C 100 3, 117 14, 116 28 C 115 44, 88 53, 56 52 C 22 51, 4 42, 5 27 C 6 13, 30 5, 70 7" /></svg>'}</button>`).join('')}<span class="eraser" aria-hidden="true"></span><span class="sp"></span>${t.boardChecklist ? '<button class="trayb" data-a="check">✓ 체크리스트</button>' : ''}</div>
+      <div class="bdtray">${CHALKS.map((k, i) => `<button class="chalk spot" data-n="${esc(k.id)}" title="${esc(k.n)}" aria-label="${esc(k.n)}" style="--k:${k.c}">${i ? '' : '<svg class="chalkring" viewBox="0 0 120 56" aria-hidden="true"><path d="M62 4 C 100 3, 117 14, 116 28 C 115 44, 88 53, 56 52 C 22 51, 4 42, 5 27 C 6 13, 30 5, 70 7" /></svg>'}</button>`).join('')}<span class="eraser" aria-hidden="true"></span><span class="sp"></span>${t.boardChecklist ? '<button class="trayb" data-a="check">✓ 체크리스트</button>' : ''}</div>
     </div></section>`;
   $('#ovRoot').appendChild(ov);
 
@@ -2410,7 +2410,7 @@ function openBoard(t) {
       const [stage, ...rest] = g.g.split(' · '), cond = rest.join(' · ');
       return g.items.map((x, ii) => {
         no++;
-        const st = ii ? '' : `<th class="stage" rowspan="${g.items.length}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`;
+        const st = ii ? '' : `<th class="stage" rowspan="${esc(g.items.length)}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`;
         return `<tr><td class="no">${no}</td>${st}<td class="it"><span>${esc(x.text)}</span></td></tr>`;
       }).join('');
     }).join('');
@@ -2525,8 +2525,8 @@ function calMonth(y, m, evs) {
     const hol = CAL_HOL[ds];
     const cls = ['cday', oth && 'oth', w === 0 && 'sun', w === 6 && 'sat', hol && 'hol', ds === t && 'today'].filter(Boolean).join(' ');
     const list = evs.filter(e => e.date === ds).sort(evSort);
-    cells += `<div class="${cls}" data-d="${ds}"><div class="dn"><b>${d}</b>${hol ? `<i>${hol}</i>` : oth ? `<i>${pm}월</i>` : ''}</div>${list.map(e =>
-      `<button class="ev" data-id="${e.id}" data-c="${e.color || 'g'}" title="${esc((e.time ? e.time + ' ' : '') + e.title)}">${e.time ? `<span class="tm">${e.time}</span>` : ''}${esc(e.title)}</button>`).join('')}</div>`;
+    cells += `<div class="${esc(cls)}" data-d="${esc(ds)}"><div class="dn"><b>${d}</b>${hol ? `<i>${hol}</i>` : oth ? `<i>${pm}월</i>` : ''}</div>${list.map(e =>
+      `<button class="ev" data-id="${esc(e.id)}" data-c="${esc(e.color || 'g')}" title="${esc((e.time ? e.time + ' ' : '') + e.title)}">${e.time ? `<span class="tm">${esc(e.time)}</span>` : ''}${esc(e.title)}</button>`).join('')}</div>`;
   }
   const tail = (7 - (first + n) % 7) % 7;
   for (let i = 0; i < tail; i++) cells += `<div class="cday pad"><div class="dn"><b>${i + 1}</b></div></div>`;
@@ -2539,7 +2539,7 @@ function upcomingHtml(evs) {
   const t = todayStr(), list = evs.filter(e => e.date >= t).sort(evSort);
   const dday = d => { const n = Math.round((new Date(d + 'T00:00') - new Date(t + 'T00:00')) / 864e5); return n ? `D-${n}` : '오늘'; };
   const wd = d => '일월화수목금토'[new Date(d + 'T00:00').getDay()];
-  return `<section class="uplist" aria-label="다가오는 일정"><h2>다가오는 일정</h2>${list.length ? list.map(e => `<button class="upi" data-id="${e.id}" data-c="${e.color || 'g'}">
+  return `<section class="uplist" aria-label="다가오는 일정"><h2>다가오는 일정</h2>${list.length ? list.map(e => `<button class="upi" data-id="${esc(e.id)}" data-c="${esc(e.color || 'g')}">
       <span class="ud"><b>${mdStr(e.date)}</b><small>${wd(e.date)}요일</small></span>
       <span class="ut"><b>${esc(e.title)}</b>${e.time || e.memo ? `<small>${esc([e.time, e.memo].filter(Boolean).join(' · '))}</small>` : ''}</span>
       <span class="dd">${dday(e.date)}</span></button>`).join('') : '<p class="upnone">앞으로 남은 일정이 없어요.</p>'}</section>`;
@@ -2609,9 +2609,9 @@ function prepGuideHtml(evs) {
   let open = true; try { open = localStorage.getItem('imyui:prepOpen') !== '0'; } catch {}
   const range = i => i === 0 ? `~ ${mdStr(sp.date)}` : `${mdStr(sp.date)} ~ ${mdStr(PREP_END)}`;
   return `<details class="prepg" id="prepG" ${open ? 'open' : ''}><summary><span class="pgt">📌 2차 준비 방법</span><span class="pgnow">지금은 <b>${PREP_GUIDE[now].name}</b> · ${PREP_GUIDE[now].when}</span></summary>
-    <div class="pgtabs" role="tablist">${PREP_GUIDE.map((p, i) => `<button role="tab" class="pgtab ${i === pick ? 'on' : ''}" data-pg="${i}" aria-selected="${i === pick}">
+    <div class="pgtabs" role="tablist">${PREP_GUIDE.map((p, i) => `<button role="tab" class="pgtab ${i === pick ? 'on' : ''}" data-pg="${esc(i)}" aria-selected="${i === pick}">
       <b>${p.name}</b><span>${p.when} <small>${range(i)}</small></span>${i === now ? '<i>지금</i>' : ''}</button>`).join('')}</div>
-    ${PREP_GUIDE.map((p, i) => `<div class="pgbody" data-pgb="${i}" ${i === pick ? '' : 'hidden'}>${prepCol('demo', p.demo)}${prepCol('intv', p.intv)}</div>`).join('')}
+    ${PREP_GUIDE.map((p, i) => `<div class="pgbody" data-pgb="${esc(i)}" ${i === pick ? '' : 'hidden'}>${prepCol('demo', p.demo)}${prepCol('intv', p.intv)}</div>`).join('')}
     <p class="pgnote">${sp.fromEv ? `1차 발표 일정(${mdStr(sp.date)})을 기준으로 단계를 나눴어요.` : `달력에 「1차 발표」 일정을 넣으면 그 날짜로 단계를 나눠요. 지금은 ${mdStr(sp.date)} 기준이에요.`}</p></details>`;
 }
 function renderSched() {
@@ -2675,10 +2675,10 @@ function editEv(ev, date) {
   const box = modal(isNew ? '📅 일정 추가' : '📅 일정 고치기', `<div class="form">
     <div class="fl"><label for="evT">할 일</label><input type="text" id="evT" value="${esc(ev.title)}" placeholder="예: 2차 수업실연 · 면접 연습 모임" autocomplete="off"></div>
     <div class="fl2">
-      <div class="fl"><label for="evD">날짜</label><input type="date" id="evD" value="${ev.date}" min="${CAL_MIN}" max="${CAL_MAX}"></div>
+      <div class="fl"><label for="evD">날짜</label><input type="date" id="evD" value="${esc(ev.date)}" min="${esc(CAL_MIN)}" max="${esc(CAL_MAX)}"></div>
       <div class="fl"><label for="evH">시간 (안 써도 돼요)</label><input type="time" id="evH" value="${esc(ev.time)}"></div>
     </div>
-    <div class="fl"><label>색</label><div class="colrs">${CAL_COLORS.map(([c, n]) => `<button type="button" class="colr ${ev.color === c ? 'on' : ''}" data-c="${c}">${n}</button>`).join('')}</div></div>
+    <div class="fl"><label>색</label><div class="colrs">${CAL_COLORS.map(([c, n]) => `<button type="button" class="colr ${ev.color === c ? 'on' : ''}" data-c="${esc(c)}">${n}</button>`).join('')}</div></div>
     <div class="fl"><label for="evM">메모</label><textarea id="evM" rows="3" placeholder="장소, 준비물 등">${esc(ev.memo)}</textarea></div></div>`, [
     ...(isNew ? [] : [{label: '삭제', danger: true, onClick: () => {
       if (!confirm(`'${ev.title}' 일정을 지울까요?`)) return false;
@@ -2743,7 +2743,7 @@ async function qnaAsk(text, team = '') {
 function openQnaInbox() {
   const L = qnaInbox().sort((a, b) => a.at - b.at);
   const box = modal('📥 받은 질문', L.length ? `<p class="gdhint">답을 쓰고 「답변하고 공개」를 누르면 📌 공통 Q&A로 옮겨져 모든 사람에게 보여요. 👥 표시가 있는 질문은 그 스터디원에게만 보여요. 묻는 사람 이름은 관리자에게만 보이고, 공개할 때는 빠져요.</p>
-    ${L.map(x => `<div class="inq" data-id="${x.id}"><div class="inqh"><b>${esc(x.name || '이름 없음')}</b> <small>${esc(x.by)} · ${dtstr(x.at)}</small>${x.team ? ` <span class="qbase qteam">👥 ${esc(x.teamName || '스터디')}에만 공개</span>` : ''}</div>
+    ${L.map(x => `<div class="inq" data-id="${esc(x.id)}"><div class="inqh"><b>${esc(x.name || '이름 없음')}</b> <small>${esc(x.by)} · ${dtstr(x.at)}</small>${x.team ? ` <span class="qbase qteam">👥 ${esc(x.teamName || '스터디')}에만 공개</span>` : ''}</div>
       <div class="fl"><label>질문 (다듬어서 공개할 수 있어요)</label><textarea rows="2" data-f="q">${esc(x.q)}</textarea></div>
       <div class="fl"><label>답변</label><textarea rows="4" data-f="a" placeholder="답변을 써 주세요"></textarea></div>
       <div class="inqb"><button class="btn small danger" data-i="del">지우기</button><button class="btn small primary" data-i="ans">${x.team ? '답변하고 스터디에 공개' : '답변하고 공개'}</button></div></div>`).join('')}`
@@ -2833,7 +2833,7 @@ function renderMsg() {
       <h2 class="rqmh">내가 보낸 요청 <small>${L.length}개</small></h2>
       ${L.length ? `<div class="rqlist">${L.map(x => {
         const nw = x.reply && seen[x.id] !== x.repliedAt;
-        return `<div class="rqc ${x.reply ? 'done' : ''}" data-id="${x.id}">
+        return `<div class="rqc ${x.reply ? 'done' : ''}" data-id="${esc(x.id)}">
           <div class="rqh"><span class="pill ${x.reply ? (nw ? 'new' : 'ok') : 'wait'}">${x.reply ? (nw ? '💬 새 답변' : '💬 답변 완료') : '⏳ 답을 기다리는 중'}</span><small>${dtstr(x.at)}에 보냄</small><button class="btn small ghost" data-r="del">지우기</button></div>
           <div class="rqq">${esc(x.text)}</div>
           ${x.reply ? `<div class="rqa"><div class="rqal">관리자 답변 <small>${dtstr(x.repliedAt)}</small></div>${esc(x.reply)}</div>` : ''}</div>`;
@@ -2845,7 +2845,7 @@ function renderMsg() {
         <div class="fl"><label for="mText">메시지</label><textarea id="mText" rows="4" placeholder="예: 이번 주 금요일에 자료실에 새 기출 자료를 올렸어요. 스터디원들에게 알려 주세요."></textarea></div>
         <div class="rqb"><span class="gdhint">고른 스터디의 <b>팀장만</b> 볼 수 있어요.</span><button class="btn primary" id="mSend">✉️ 보내기</button></div></section>
       <h2 class="rqmh">보낸 메시지 <small>${L.length}개</small></h2>
-      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc msg" data-mid="${x.id}">
+      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc msg" data-mid="${esc(x.id)}">
         <div class="rqh"><small>${dtstr(x.at)}</small><button class="btn small ghost danger" data-m="del">지우기</button></div>
         <div class="rqq">${esc(x.text)}</div>
         <div class="rqto">받는 사람: ${x.to.map(r => `${esc(r.name || r.email.split('@')[0])} <small>(${esc(r.team)})</small>`).join(', ')}</div></div>`).join('')}</div>` : msgEmpty('📭', '아직 보낸 메시지가 없어요.')}`;
@@ -2854,7 +2854,7 @@ function renderMsg() {
     const all = reqAll(), open = all.filter(x => !x.reply).sort((a, b) => a.at - b.at), done = all.filter(x => x.reply).sort((a, b) => b.repliedAt - a.repliedAt);
     const L = reqFilter === 'open' ? open : done;
     body = `<div class="rqfil"><button class="btn small ${reqFilter === 'open' ? 'primary' : ''}" data-f="open">⏳ 답 기다림 ${open.length}</button><button class="btn small ${reqFilter === 'done' ? 'primary' : ''}" data-f="done">💬 답한 것 ${done.length}</button></div>
-      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc ${x.reply ? 'done' : ''}" data-aid="${x.id}">
+      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc ${x.reply ? 'done' : ''}" data-aid="${esc(x.id)}">
         <div class="rqh"><b>${esc(x.name || '이름 없음')}</b><small>${esc(x.by)} · ${dtstr(x.at)}</small><button class="btn small ghost danger" data-a="del">지우기</button></div>
         <div class="rqq">${esc(x.text)}</div>
         <div class="fl"><label>답변 ${x.reply ? `<small>(${dtstr(x.repliedAt)}에 보냄 · 고쳐서 다시 보낼 수 있어요)</small>` : '<small>(보낸 사람만 봐요)</small>'}</label><textarea rows="3" data-a="txt">${esc(x.reply || '')}</textarea></div>
@@ -2862,7 +2862,7 @@ function renderMsg() {
         : msgEmpty('📭', reqFilter === 'open' ? '답을 기다리는 요청이 없어요.' : '아직 답한 요청이 없어요.')}`;
   }
   app().innerHTML = `<div class="msgpage"><div class="lhead"><h1 class="h1">메시지</h1></div>
-    <div class="mtabs" role="tablist">${tabs.map(t => `<button class="mtab ${t.id === msgTab ? 'on' : ''}" role="tab" aria-selected="${t.id === msgTab}" data-tab="${t.id}">${t.name}${t.n ? ` <b>${t.n}</b>` : ''}</button>`).join('')}</div>
+    <div class="mtabs" role="tablist">${tabs.map(t => `<button class="mtab ${t.id === msgTab ? 'on' : ''}" role="tab" aria-selected="${t.id === msgTab}" data-tab="${esc(t.id)}">${t.name}${t.n ? ` <b>${t.n}</b>` : ''}</button>`).join('')}</div>
     ${body}</div>`;
   $$('.mtab').forEach(b => b.onclick = () => { msgTab = b.dataset.tab; renderMsg(); });
   // 본 것은 읽음으로
@@ -2925,7 +2925,7 @@ function renderQna() {
   // kind: builtin(앱에 넣어 둔 것) · common(📌 공통) · tadm(관리자가 우리 스터디에만 답한 것) · mine(우리 스터디끼리)
   const item = (q, kind) => {
     const base = kind !== 'mine', canEdit = kind === 'mine' || (kind === 'common' && adm);
-    return `<div class="faq ${open.has(q.id) ? 'open' : ''}${base ? ' base' : ''}${kind === 'tadm' ? ' tadm' : ''}" data-id="${q.id}" data-kind="${canEdit ? kind : 'builtin'}">
+    return `<div class="faq ${open.has(q.id) ? 'open' : ''}${base ? ' base' : ''}${kind === 'tadm' ? ' tadm' : ''}" data-id="${esc(q.id)}" data-kind="${canEdit ? kind : 'builtin'}">
       <button class="qq" aria-expanded="${open.has(q.id)}"><span class="qm">Q</span><span class="qt">${esc(q.q)}</span>${base && asked.has(q.id) ? '<span class="qbase qmine">🙋 내 질문</span>' : ''}${kind === 'tadm' ? '<span class="qbase qteam">👥 관리자 답 · 우리 스터디</span>' : base ? '<span class="qbase">📌 공통</span>' : ''}</button>
       <div class="qa"><span class="am">A</span><div class="at">${q.a ? esc(q.a) : `<span style="color:var(--sub)">아직 답변이 없어요.</span>${kind === 'mine' ? ' <button class="btn small primary qansb" data-q="ans">✍️ 답 달기</button>' : ''}`}</div></div>
       ${canEdit ? `<div class="qed"><button class="btn small" data-q="edit">편집</button><button class="btn small danger" data-q="del">삭제</button>${kind === 'mine' && adm ? '<button class="btn small" data-q="pub" title="모든 사용자에게 보이는 공통 Q&A로 올려요">📌 공통으로</button>' : ''}</div>` : ''}
@@ -2933,7 +2933,7 @@ function renderQna() {
   };
   const all = [...QNA_BUILTIN.map((q, i) => item({...q, id: 'base' + i}, 'builtin')), ...common.map(q => item(q, 'common')), ...tlist.map(q => item(q, 'tadm')), ...mine.map(q => item(q, 'mine'))];
   const wait = gdReady() ? qnaMine() : [], inN = adm ? qnaInbox().length : 0;
-  const waitHtml = wait.length ? `<div class="qwait"><div class="qwh">⏳ 관리자 답변을 기다리는 내 질문</div>${wait.map(x => `<div class="qwi" data-id="${x.id}"><span>${esc(x.q)}${x.team ? ' <small class="qwt">👥 우리 스터디에만 공개</small>' : ''}</span><button class="btn small ghost" data-w="del" title="질문 거두기">거두기</button></div>`).join('')}</div>` : '';
+  const waitHtml = wait.length ? `<div class="qwait"><div class="qwh">⏳ 관리자 답변을 기다리는 내 질문</div>${wait.map(x => `<div class="qwi" data-id="${esc(x.id)}"><span>${esc(x.q)}${x.team ? ' <small class="qwt">👥 우리 스터디에만 공개</small>' : ''}</span><button class="btn small ghost" data-w="del" title="질문 거두기">거두기</button></div>`).join('')}</div>` : '';
   app().innerHTML = `<div class="lhead"><h1 class="h1">Q&amp;A</h1>${adm ? `<button class="btn${inN ? ' primary' : ''}" id="inbox">📥 받은 질문${inN ? ` <b>${inN}</b>` : ''}</button>` : ''}<button class="btn primary" id="addQ">＋ 질문하기</button></div>
     ${waitHtml}
     ${all.length ? `<div class="qna">${all.join('')}</div>` : `<div class="empty"><span class="ic">💬</span>아직 질문이 없어요.</div>`}`;
@@ -3010,7 +3010,7 @@ function renderTypes() {
   app().innerHTML = `<div class="lhead"><h1 class="h1">유형정리</h1><button class="btn primary edonly" id="addType">＋ 유형 추가</button></div>
     <div class="list" style="margin-bottom:10px"><div class="card row" id="typePad"><span class="ic">📒</span><div class="bd"><div class="nm">메모장</div></div></div></div>
     ${list.length ? `<div class="list">${list.map(t => {
-      return `<div class="card row" data-id="${t.id}"><span class="ic">🗂️</span>
+      return `<div class="card row" data-id="${esc(t.id)}"><span class="ic">🗂️</span>
         <div class="bd"><div class="nm">${esc(t.name)}</div></div>
         <button class="btn small edonly" data-e="edit">편집</button></div>`;
     }).join('')}</div>`
@@ -3051,8 +3051,8 @@ const hlHtml = s => {
   let open = false, k = -1;   // k: 몇 번째 형광펜인지 (눌러서 지울 때 씀)
   return String(s || '').split('\n').map(line => {
     const parts = line.split('==');
-    let h = open ? `<mark data-k="${k}">` : '';
-    parts.forEach((p, i) => { if (i) { open = !open; if (open) k++; h += open ? `<mark data-k="${k}">` : '</mark>'; } h += esc(p); });
+    let h = open ? `<mark data-k="${esc(k)}">` : '';
+    parts.forEach((p, i) => { if (i) { open = !open; if (open) k++; h += open ? `<mark data-k="${esc(k)}">` : '</mark>'; } h += esc(p); });
     if (open) h += '</mark>';
     h = h.replace(/<mark data-k="\d+"><\/mark>/g, '');
     return line.replace(/==/g, '').trimStart().startsWith('■') ? `<span class="sq">${h}</span>` : h;
@@ -3120,7 +3120,7 @@ function openType(t) {
     main.innerHTML = `<div class="bar"><button class="btn ghost" data-a="close">← 뒤로가기</button><div class="t">🗂️ ${esc(t.name)}</div><button class="btn small${ov.classList.contains('padon') ? ' on' : ''}" data-a="pad">📒 메모장</button></div>
     <div class="body tvbody"><div class="tview1">
       <div style="display:flex;flex-direction:column;gap:16px">
-        <div class="card dcard${dEdit ? ' editing' : ''}${pen ? ' pen' : ''}"><h3 class="dh">답변 방향<span style="flex:1"></span><button class="btn small${pen ? ' on' : ''}" data-a="dPen" aria-pressed="${pen}" title="글자를 골라 노랗게 칠하기 · 드래그 후 Ctrl+D">🖍 형광펜</button><button class="btn small${dEdit ? ' on' : ''}" data-a="dEdit">${dEdit ? '✓ 편집 끝' : '✏️ 편집'}</button></h3>
+        <div class="card dcard${dEdit ? ' editing' : ''}${pen ? ' pen' : ''}"><h3 class="dh">답변 방향<span style="flex:1"></span><button class="btn small${pen ? ' on' : ''}" data-a="dPen" aria-pressed="${esc(pen)}" title="글자를 골라 노랗게 칠하기 · 드래그 후 Ctrl+D">🖍 형광펜</button><button class="btn small${dEdit ? ' on' : ''}" data-a="dEdit">${dEdit ? '✓ 편집 끝' : '✏️ 편집'}</button></h3>
           ${pen ? '<div class="dtip">글자를 드래그하면 노랗게 칠해져요. 칠한 곳을 누르면 지워져요.</div>' : dEdit ? '<div class="dtip">쓰는 대로 저장돼요.</div>' : ''}
           <div class="tdesc" id="tDesc"${dEdit ? ' contenteditable="true" spellcheck="false"' : ''} data-ph="${dEdit ? '이 유형에서 답변을 어떻게 구성할지 써 보세요.' : '✏️ 편집을 눌러 답변 방향을 써 보세요.'}">${hlHtml(t.desc)}</div></div>
       </div>
@@ -3196,7 +3196,7 @@ function renderPractice(kind) {
   const K = KIND[kind], F = foldersFixed(kind);
   app().innerHTML = `<div class="lhead"><h1 class="h1">${K.name} 연습</h1>${F.some(x => (x.checklist || []).some(g => g.items.length)) ? '<button class="btn" id="avgCk">📊 평균 체크리스트</button>' : ''}<button class="btn primary" id="newFold">＋ 폴더 만들기</button></div>
     ${F.length ? `<div class="folds">${F.map(f => {
-      return `<div class="fold" data-id="${f.id}" role="link" tabindex="0" aria-label="${esc(f.name)} 폴더 열기">
+      return `<div class="fold" data-id="${esc(f.id)}" role="link" tabindex="0" aria-label="${esc(f.name)} 폴더 열기">
         <div class="nm">${esc(f.name)}</div>
         <button class="iconbtn fed" data-f="edit" title="폴더 이름 바꾸기·지우기" aria-label="${esc(f.name)} 폴더 이름 바꾸기">✎</button></div>`;
     }).join('')}</div>`
@@ -3235,7 +3235,7 @@ function renderFolder(kind, fid) {
   const recs = D.recs(kind).filter(r => r.folder === fid).sort((a, b) => b.at - a.at);
   app().innerHTML = `<div class="lhead"><h1 class="h1">${esc(f.name)}</h1>
       ${kind === 'intv' ? '<button class="btn" id="upAll">⬆ 업로드</button>' : '<button class="btn" id="upVid">📁 영상·녹음 올리기</button>'}<button class="btn primary" id="newRec">● 녹화</button></div>
-    ${recs.length ? `<div class="grid">${recs.map(r => `<div class="card rec${r.pink ? ' pink' : ''}" data-id="${r.id}">
+    ${recs.length ? `<div class="grid">${recs.map(r => `<div class="card rec${r.pink ? ' pink' : ''}" data-id="${esc(r.id)}">
       <div class="bd"><div class="ti ${r.title || r.unit ? '' : 'no'}">${r.title || r.unit ? esc(r.title || r.unit) : '제목을 아직 안 썼어요'}</div>
         <div class="mt">${dstr(r.at)}${recDur(r) ? ' · ' + fmtK(recDur(r)) : ''}</div>
         </div></div>`).join('')}</div>`
@@ -3309,7 +3309,7 @@ function avgChecklistHtml(kind) {
       return g.rows.map((row, ii) => {
         no++;
         const v = cols.map(f => row.cells[f.id]).filter(x => x != null), avg = v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
-        return `<tr><td class="no">${no}</td>${ii ? '' : `<th class="stage" rowspan="${g.rows.length}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`}<td class="it">${esc(row.text)}</td>${cols.map(f => cell(row.cells[f.id])).join('')}${cell(avg).replace('class="avc"', 'class="avc tot"')}${memoCell(row)}</tr>`;
+        return `<tr><td class="no">${no}</td>${ii ? '' : `<th class="stage" rowspan="${esc(g.rows.length)}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`}<td class="it">${esc(row.text)}</td>${cols.map(f => cell(row.cells[f.id])).join('')}${cell(avg).replace('class="avc"', 'class="avc tot"')}${memoCell(row)}</tr>`;
       }).join('');
     }).join('')}</tbody></table></div>`;
 }
@@ -3368,7 +3368,7 @@ const bare = w => (w || '').replace(/[^가-힣A-Za-z0-9]/g, '');
 function segsHtml(P, seek) {
   if (!P.timed) return `<div class="segs plain">${P.segs.map(s => `<p>${esc(s.text)}</p>`).join('')}</div>`;
   const multi = new Set(P.segs.map(s => s.who)).size > 1;
-  return `<div class="segs">${P.segs.map(s => `${seek ? `<button class="segt" data-a="seek" data-t="${s.t}" title="여기부터 듣기">${fmt(s.t)}</button>` : `<span class="segt">${fmt(s.t)}</span>`}<p>${multi && s.who ? `<span class="who">${esc(s.who)}</span>` : ''}${esc(s.text)}</p>`).join('')}</div>`;
+  return `<div class="segs">${P.segs.map(s => `${seek ? `<button class="segt" data-a="seek" data-t="${esc(s.t)}" title="여기부터 듣기">${fmt(s.t)}</button>` : `<span class="segt">${fmt(s.t)}</span>`}<p>${multi && s.who ? `<span class="who">${esc(s.who)}</span>` : ''}${esc(s.text)}</p>`).join('')}</div>`;
 }
 
 /* ---------- 문제와 답변 나눠 보기 (규칙으로 뽑기 · AI 아님) ----------
@@ -3507,7 +3507,7 @@ function qaHtml(qa, editing, edited, ev) {
   // 평가 카드: 답변 카드 모양(머리 · 번호 목록), 색만 노랑, 문제는 빼고 — 그 답변에 쓴 이름의 평가를 모두 한꺼번에
   const evCard = (u, i, f) => {
     const lines = txt(i, f.id).split('\n').map(s => s.trim()).filter(Boolean);
-    return `<article class="iq evc" data-u="${i}"><div class="iqh"><b>평가 · ${esc(f.name)}</b></div>
+    return `<article class="iq evc" data-u="${esc(i)}"><div class="iqh"><b>평가 · ${esc(f.name)}</b></div>
       <div class="evtext">${lines.map(p => `<p>${esc(p)}</p>`).join('')}</div></article>`;
   };
   const evCards = (u, i) => {
@@ -3515,7 +3515,7 @@ function qaHtml(qa, editing, edited, ev) {
     return fs.length ? `<div class="evstack">${fs.map(f => evCard(u, i, f)).join('')}</div>` : '<div class="evnone"></div>';
   };
   // 쓰는 칸: 문제 없이 글만
-  const evWrite = (u, i) => `<article class="iq evc evw" data-u="${i}"><div class="iqh"><b>평가 · ${esc(F.name)}</b></div>
+  const evWrite = (u, i) => `<article class="iq evc evw" data-u="${esc(i)}"><div class="iqh"><b>평가 · ${esc(F.name)}</b></div>
       <textarea class="iqevt" rows="3" placeholder="평가를 써 주세요." aria-label="답변 ${i + 1} 평가 · ${esc(F.name)}">${esc(txt(i, F.id))}</textarea></article>`;
   // 쓰는 중이거나 평가가 하나라도 있으면 답변과 평가를 한 줄에 나란히 (좁은 화면은 위아래)
   const anyEv = on && ev.folders.some(f => has(f.id));
@@ -3523,7 +3523,7 @@ function qaHtml(qa, editing, edited, ev) {
     : `<div class="iqrow">${viewQ(u, i)}${ev.mode === 'edit' && F ? evWrite(u, i) : evCards(u, i)}</div>`;
   // 위쪽 평가 줄: 이름 고르기 / 쓰는 중 (보기 줄은 없음 — 평가는 모두 한꺼번에 보임)
   const evBar = !on ? '' : ev.mode === 'pick'
-    ? `<div class="evbar pick"><span class="evq">어떤 이름으로 평가할까요?</span>${ev.folders.map(x => `<button class="evf ${has(x.id) ? 'has' : ''}" data-a="evPick" data-f="${x.id}">${has(x.id) ? '<i aria-hidden="true">✓</i>' : ''}${esc(x.name)}</button>`).join('')}<span class="sp"></span><button class="btn small ghost" data-a="evCancel">취소</button></div>`
+    ? `<div class="evbar pick"><span class="evq">어떤 이름으로 평가할까요?</span>${ev.folders.map(x => `<button class="evf ${has(x.id) ? 'has' : ''}" data-a="evPick" data-f="${esc(x.id)}">${has(x.id) ? '<i aria-hidden="true">✓</i>' : ''}${esc(x.name)}</button>`).join('')}<span class="sp"></span><button class="btn small ghost" data-a="evCancel">취소</button></div>`
     : ev.mode === 'edit'
     ? `<div class="evbar edit"><span class="evtag">${esc(F?.name || '')}</span><span class="evq">평가를 쓰는 중이에요 · 답변 옆 칸에 써 주세요</span><span class="sp"></span><button class="btn small primary evdone" data-a="evDone">완료</button></div>`
     : '';
@@ -3534,14 +3534,14 @@ function qaHtml(qa, editing, edited, ev) {
         : `<div class="iqg">${g.head ? `<h5>${u.question ? '' : '<span class="lab">문제</span>'}${esc(g.head)}</h5>` : ''}${g.points.length ? `<ol>${g.points.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}</div>`).join('')}
     </article>`;
   // 고치기: 보는 화면과 똑같은 모양에서 글자만 바로 고침 (줄에서 Enter = 아래에 새 줄, 빈 줄에서 ⌫ = 줄 지우기)
-  const ce = (f, txt, extra = '') => `<span class="ce" contenteditable="true" spellcheck="false" data-ed="${f}"${extra}>${esc(txt)}</span>`;
+  const ce = (f, txt, extra = '') => `<span class="ce" contenteditable="true" spellcheck="false" data-ed="${esc(f)}"${extra}>${esc(txt)}</span>`;
   // 고치기 중에만: 🗑 답변 지우기 · ✕ 문제 묶음 지우기 · ＋ 문제 추가 · ＋ 답변 추가 (새로 만든 칸은 _new 표시로 빈칸도 보여 줌)
-  const ph = t => ` data-ph="${t}"`;
-  const edit = (u, i) => `<article class="iq qed" data-u="${i}">
+  const ph = t => ` data-ph="${esc(t)}"`;
+  const edit = (u, i) => `<article class="iq qed" data-u="${esc(i)}">
       <div class="iqh"><b>답변 ${i + 1}${u.label || u._new ? ` · ${ce('label', u.label, ph('이름 (예: 즉답형)'))}` : ''}</b>${meta(u)}<i class="qsp"></i><button class="qx" data-a="iqDelU" title="이 답변 지우기" aria-label="답변 ${i + 1} 지우기">🗑</button></div>
       ${u.question ? `<div class="iqq"><span class="lab">문제</span><p>${ce('question', u.question)}</p></div>` : ''}
-      ${u.groups.map((g, gi) => g.fl ? `<div class="iqfl" data-g="${gi}">${g.points.map((p, k) => `<p><span class="lab">${k ? '끝 문장' : '첫 문장'}</span>${ce('pt', p, ` data-k="${k}"`)}</p>`).join('')}</div>`
-        : `<div class="iqg qg" data-g="${gi}"><button class="qx qgx" data-a="iqDelG" title="이 문제 묶음 지우기" aria-label="문제 묶음 지우기">✕</button>${g.head || g._new ? `<h5>${u.question ? '' : '<span class="lab">문제</span>'}${ce('head', g.head, ph('문제'))}</h5>` : ''}${g.points.length ? `<ol>${g.points.map((p, k) => `<li>${ce('pt', p, ` data-k="${k}"` + ph('방안'))}</li>`).join('')}</ol>` : ''}</div>`).join('')}
+      ${u.groups.map((g, gi) => g.fl ? `<div class="iqfl" data-g="${esc(gi)}">${g.points.map((p, k) => `<p><span class="lab">${k ? '끝 문장' : '첫 문장'}</span>${ce('pt', p, ` data-k="${esc(k)}"`)}</p>`).join('')}</div>`
+        : `<div class="iqg qg" data-g="${esc(gi)}"><button class="qx qgx" data-a="iqDelG" title="이 문제 묶음 지우기" aria-label="문제 묶음 지우기">✕</button>${g.head || g._new ? `<h5>${u.question ? '' : '<span class="lab">문제</span>'}${ce('head', g.head, ph('문제'))}</h5>` : ''}${g.points.length ? `<ol>${g.points.map((p, k) => `<li>${ce('pt', p, ` data-k="${esc(k)}"` + ph('방안'))}</li>`).join('')}</ol>` : ''}</div>`).join('')}
       <button class="qadd" data-a="iqAddG">＋ 문제 추가</button>
     </article>`;
   return `<div class="iqs${editing ? ' editing' : ''}"><div class="iqtop"><h4>문제와 답변 나눠 보기</h4><span>${edited ? '내가 고친 내용' : '받아쓴 글에서 규칙으로 뽑았어요'} · 답변 ${qa.length}개</span><span class="sp"></span>
@@ -3754,7 +3754,7 @@ async function openEditor(kind, rec, file) {
   };
   const renderPics = async () => {
     for (const id of pics) if (!picUrls[id]) { const b = await blobGet('img:' + id); if (b) picUrls[id] = URL.createObjectURL(b); }
-    $('#pics', ov).innerHTML = pics.length ? pics.map((id, i) => `<figure class="pic"><img src="${picUrls[id] || ''}" alt="문제 사진 ${i + 1}" data-a="zoom" data-id="${id}"><button class="picdel" data-a="delPic" data-id="${id}" title="사진 지우기" aria-label="문제 사진 ${i + 1} 지우기">✕</button></figure>`).join('')
+    $('#pics', ov).innerHTML = pics.length ? pics.map((id, i) => `<figure class="pic"><img src="${picUrls[id] || ''}" alt="문제 사진 ${i + 1}" data-a="zoom" data-id="${esc(id)}"><button class="picdel" data-a="delPic" data-id="${esc(id)}" title="사진 지우기" aria-label="문제 사진 ${i + 1} 지우기">✕</button></figure>`).join('')
       : '<p class="picnone">문제지 사진을 올려 두면 영상을 다시 볼 때 문제도 함께 볼 수 있어요.</p>';
   };
   const MK = [[3, '잘했어요'], [2, '보통이에요'], [1, '부족해요']];
@@ -3766,8 +3766,8 @@ async function openEditor(kind, rec, file) {
   // 체크리스트 고르기: 맨 위는 📊 평균 체크리스트 (여러 체크리스트의 항목별 평균), 그 아래 폴더별 체크리스트
   const renderCkSel = () => {
     $('#ckSel', ov).innerHTML = `<div class="ckselh">체크리스트 고르기</div>
-      <button class="ckfold avg ${ckFid === AVG_CK ? 'on' : ''}" data-a="ckPick" data-f="${AVG_CK}"><span class="nm">📊 평균 체크리스트</span></button>
-      ${ckFolders.map(f => `<button class="ckfold ${f.id === ckFid ? 'on' : ''}" data-a="ckPick" data-f="${f.id}"><span class="nm">📋 ${esc(f.name)}</span></button>`).join('')}`;
+      <button class="ckfold avg ${ckFid === AVG_CK ? 'on' : ''}" data-a="ckPick" data-f="${esc(AVG_CK)}"><span class="nm">📊 평균 체크리스트</span></button>
+      ${ckFolders.map(f => `<button class="ckfold ${f.id === ckFid ? 'on' : ''}" data-a="ckPick" data-f="${esc(f.id)}"><span class="nm">📋 ${esc(f.name)}</span></button>`).join('')}`;
   };
   const drawCk = () => {
     const box = $('#ckBody', ov); if (!box || !ckFid || ckFid === AVG_CK) return;
@@ -3790,9 +3790,9 @@ async function openEditor(kind, rec, file) {
       <p class="cklegend"><b>3</b> 잘했어요 · <b>2</b> 보통이에요 · <b>1</b> 부족해요</p>
       <div class="edck"><table class="cktable"><thead><tr><th>번호</th><th>단계</th><th>점검 항목</th><th>점수</th><th>비고</th></tr></thead><tbody>${f.checklist.map(g => {
       const [stage, ...rest] = g.g.split(' · '), cond = rest.join(' · ');
-      return g.items.map((x, ii) => { no++; return `<tr data-id="${x.id}"><td class="no">${no}</td>${ii ? '' : `<th class="stage" rowspan="${g.items.length}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`}<td class="it">${esc(x.text)}</td>
-        <td class="ok"><span class="mks">${MK.map(([val, nm]) => `<button class="mk mk-${val}" data-a="mark" data-v="${val}" data-id="${x.id}" title="${val}점 · ${nm}" aria-label="${no}번 ${val}점 ${nm}">${val}</button>`).join('')}</span></td>
-        <td class="memo"><input class="ckmemo" data-m="${x.id}" value="${esc(ckMemo[ckFid]?.[x.id] || '')}" placeholder="비고" aria-label="${no}번 비고"></td></tr>`; }).join('');
+      return g.items.map((x, ii) => { no++; return `<tr data-id="${esc(x.id)}"><td class="no">${no}</td>${ii ? '' : `<th class="stage" rowspan="${esc(g.items.length)}">${esc(stage)}${cond ? `<small>${esc(cond)}</small>` : ''}</th>`}<td class="it">${esc(x.text)}</td>
+        <td class="ok"><span class="mks">${MK.map(([val, nm]) => `<button class="mk mk-${val}" data-a="mark" data-v="${esc(val)}" data-id="${esc(x.id)}" title="${val}점 · ${nm}" aria-label="${no}번 ${val}점 ${nm}">${val}</button>`).join('')}</span></td>
+        <td class="memo"><input class="ckmemo" data-m="${esc(x.id)}" value="${esc(ckMemo[ckFid]?.[x.id] || '')}" placeholder="비고" aria-label="${no}번 비고"></td></tr>`; }).join('');
     }).join('')}</tbody></table></div>${f.checklist.some(g => g.items.length) ? '' : '<p class="cknone2">아직 점검 항목이 없어요. ✏️ 항목 고치기로 넣어 주세요.</p>'}`;
     drawCk();
   };

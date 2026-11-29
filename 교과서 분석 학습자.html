@@ -1266,10 +1266,10 @@ function renderLibrary() {
   const linked = new Set(S.books.map(b => b.analysis));
   const card = (b) => {
     const t = T[b.analysis], mine = lsGet(mineKey(b.analysis), []).length, bm = lsGet(bmKey(b.analysis), []).length;
-    return `<div class="book" data-id="${b.id}">
+    return `<div class="book" data-id="${esc(b.id)}">
       <div class="nm">📗 ${esc(b.analysis)}</div>
-      <div class="meta"><span>${b.pages}쪽 · 소단원 ${t ? t.subunits.length : 0}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      <button class="iconbtn del" data-id="${b.id}" title="PDF 지우기">🗑</button></div></div>`;
+      <div class="meta"><span>${esc(b.pages)}쪽 · 소단원 ${t ? t.subunits.length : 0}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
+      <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
   };
   // 앱에 함께 담긴 PDF(교과서PDF 폴더)가 있는 분석은 바로 열 수 있음 — 처음 열 때 한 번만 이 기기에 저장
   const PL = window.TBA_PDF_LIST || {};
@@ -1291,9 +1291,9 @@ function renderLibrary() {
   const own = S.books.filter(b => b.own).sort((a, b) => b.added - a.added);
   const ownHtml = own.map(b => {
     const mine = lsGet(mineKey(b.analysis), []).length, bm = lsGet(bmKey(b.analysis), []).length;
-    return `<div class="book own" data-id="${b.id}"><div class="nm">📄 ${esc(b.analysis)}</div>
-      <div class="meta"><span>${b.pages}쪽${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      <button class="iconbtn del" data-id="${b.id}" title="PDF 지우기">🗑</button></div></div>`;
+    return `<div class="book own" data-id="${esc(b.id)}"><div class="nm">📄 ${esc(b.analysis)}</div>
+      <div class="meta"><span>${esc(b.pages)}쪽${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
+      <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
   }).join('');
   const mineCards = [
     ...S.books.filter(b => !b.own).map(b => ({n: b.analysis, h: card(b)})),
@@ -1613,13 +1613,13 @@ const saveBms = () => lsSet(bmKey(S.key), S.bms);
 function renderBms() {
   const box = $('#bmList');
   const list = [...S.bms].sort((a, b) => a.page - b.page);
-  box.innerHTML = list.length ? list.map(m => `<div class="bm" data-id="${m.id}"><span class="bi">🔖</span><span class="t" title="${esc(m.title)}">${esc(m.title)}</span><span class="pg">${m.page}쪽</span>
+  box.innerHTML = list.length ? list.map(m => `<div class="bm" data-id="${esc(m.id)}"><span class="bi">🔖</span><span class="t" title="${esc(m.title)}">${esc(m.title)}</span><span class="pg">${esc(m.page)}쪽</span>
     <button class="iconbtn" data-a="ren" title="이름 바꾸기">✎</button><button class="iconbtn" data-a="del" title="지우기">✕</button></div>`).join('')
     : '<div class="note" style="padding:4px 10px 8px">🔖 버튼으로 지금 쪽을 저장</div>';
   for (let n = 1; n < S.pageEls.length; n++) S.pageEls[n].querySelector('.ribbon')?.remove();
   for (const m of S.bms) {
     const box2 = S.pageEls[m.page]?.querySelector('.pagebox'); if (!box2 || box2.querySelector('.ribbon')) continue;
-    box2.insertAdjacentHTML('beforeend', `<div class="ribbon" data-page="${m.page}" title="🔖 ${esc(m.title)}"></div>`);
+    box2.insertAdjacentHTML('beforeend', `<div class="ribbon" data-page="${esc(m.page)}" title="🔖 ${esc(m.title)}"></div>`);
   }
   $('#bmBtn').classList.toggle('on', S.bms.some(m => m.page === S.cur));
 }
@@ -1764,7 +1764,7 @@ function suAtPage(p) {
 const starStr = n => '★'.repeat(n);
 const lvlText = n => n ? `중요도 <span class="stc">${'★'.repeat(n)}</span>` : '중요도 미정';
 // 중요도 1~5 고르는 버튼 (별 대신 숫자)
-const lvlButtons = (v, dis = '') => [1,2,3,4,5].map(i => `<button type="button" data-v="${i}" class="${i <= v ? 'on' : ''}" ${dis}>★</button>`).join('');
+const lvlButtons = (v, dis = '') => [1,2,3,4,5].map(i => `<button type="button" data-v="${esc(i)}" class="${i <= v ? 'on' : ''}" ${dis}>★</button>`).join('');
 
 /* =========================================================
    왼쪽 목차
@@ -1780,9 +1780,9 @@ function renderToc() {
   let html = '', lastUnit = null;
   for (const s of subs) {
     if (s.unit !== lastUnit) { if (s.unit) html += `<div class="unit">${esc(s.unit)}</div>`; lastUnit = s.unit; }
-    html += `<div class="su ${s.id === S.sel ? 'sel' : ''}" data-id="${s.id}">
+    html += `<div class="su ${s.id === S.sel ? 'sel' : ''}" data-id="${esc(s.id)}">
       <div class="t">${esc(s.title || '(제목 없음)')}${s.stars ? `<div><span class="minstars">${lvlText(s.stars)}</span></div>` : ''}</div>
-      <span class="pg">${s.page}쪽</span></div>`;
+      <span class="pg">${esc(s.page)}쪽</span></div>`;
   }
   list.innerHTML = html; markHere();
 }
@@ -1816,11 +1816,11 @@ function renderRails() {
       if (s.memos.length) ic.push('📝' + s.memos.length);
       if (s.misconceptions.length) ic.push('⚠️' + s.misconceptions.length);
       if (s.marks.length) ic.push('중요도' + s.marks.length);
-      return `<div class="tag ${s.id === S.sel ? 'sel' : ''}" data-id="${s.id}">
+      return `<div class="tag ${s.id === S.sel ? 'sel' : ''}" data-id="${esc(s.id)}">
         <div class="tt">${esc(s.title || '(제목 없음)')}</div>
         <div class="st">${lvlText(s.stars)}</div>
         ${ic.length ? `<div class="ic">${ic.join(' · ')}</div>` : ''}</div>`;
-    }).join('') + `<button class="addhere" data-n="${n}">＋ 여기에 소단원</button>`;
+    }).join('') + `<button class="addhere" data-n="${esc(n)}">＋ 여기에 소단원</button>`;
   }
 }
 $('#pages').addEventListener('click', e => {
@@ -1863,7 +1863,7 @@ $('#outlineBtn').onclick = async () => {
   }
   await walk(ol, 0, '');
   const rows = items.map((it, i) => `<label class="olitem" style="padding-left:${it.depth * 18}px">
-    <input type="checkbox" data-i="${i}" ${it.leaf && it.page ? 'checked' : ''} ${it.page ? '' : 'disabled'}>
+    <input type="checkbox" data-i="${esc(i)}" ${it.leaf && it.page ? 'checked' : ''} ${it.page ? '' : 'disabled'}>
     <span>${esc(it.title)}</span><span class="p">${it.page ? it.page + '쪽' : '-'}</span></label>`).join('');
   modal('📑 PDF 목차에서 불러오기', `<p class="note">소단원으로 만들 항목을 고르세요. 상위 항목의 이름이 <b>대단원</b>으로 들어갑니다.<br>이미 같은 쪽·같은 제목의 소단원이 있으면 건너뜁니다.</p>${rows}`,
     [{label: '취소'}, {label: '불러오기', primary: true, onClick: box => {
@@ -2068,7 +2068,7 @@ function hlFill(el, R) {
   const b = bbox(R), w = Math.max(b.x1 - b.x0, 1e-4), h = Math.max(b.y1 - b.y0, 1e-4);
   Object.assign(el.style, {left: b.x0 * 100 + '%', top: b.y0 * 100 + '%', width: w * 100 + '%', height: h * 100 + '%'});
   const lab = el.querySelector('.ulab');
-  el.innerHTML = R.map((r, i) => `<i class="hr" data-ri="${i}" style="left:${(r.x0 - b.x0) / w * 100}%;top:${(r.y0 - b.y0) / h * 100}%;width:${(r.x1 - r.x0) / w * 100}%;height:${(r.y1 - r.y0) / h * 100}%"></i>`).join('');
+  el.innerHTML = R.map((r, i) => `<i class="hr" data-ri="${esc(i)}" style="left:${(r.x0 - b.x0) / w * 100}%;top:${(r.y0 - b.y0) / h * 100}%;width:${(r.x1 - r.x0) / w * 100}%;height:${(r.y1 - r.y0) / h * 100}%"></i>`).join('');
   if (lab) el.appendChild(lab);
   el.style.setProperty('--labtop', ((R[0].y0 - b.y0) / h * 100) + '%');
 }
@@ -2079,13 +2079,13 @@ const JOSA = {task: '를', memo: '를', mc: '을'};
 const HC = [['y', '노랑'], ['b', '파랑'], ['g', '초록'], ['p', '보라']];
 // 색 이름은 바꿀 수 있음 ('tbl:hcname' = {색: 이름}, 스터디 기록과 함께 저장)
 const hcName = c => lsGet('tbl:hcname', {})[c] || HC.find(x => x[0] === c)?.[1] || '';
-const HC_DOTS = k => HC.map(([c]) => `<button type="button" class="hcd" data-hc="${c}" data-${k}="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button>`).join('');
+const HC_DOTS = k => HC.map(([c]) => `<button type="button" class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button>`).join('');
 // 메모 형광펜 색: 동그라미 밑에 이름 (더블클릭하면 이름 바꾸기)
-const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${c}" data-pen="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${c}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('');
+const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${esc(c)}" data-pen="${esc(c)}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${esc(c)}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('');
 function hcDraw() { $('#hcPen').innerHTML = HC_PEN(); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi(); }
 function hcRename(c) {
   const def = HC.find(x => x[0] === c)[1];
-  modal('🖍 형광펜 이름', `<input type="text" id="hcNm" value="${esc(hcName(c))}" maxlength="12" placeholder="${def}" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
+  modal('🖍 형광펜 이름', `<input type="text" id="hcNm" value="${esc(hcName(c))}" maxlength="12" placeholder="${esc(def)}" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
     <p style="margin:8px 0 0;font-size:13px;color:var(--sub)">비워 두고 저장하면 원래 이름(${def})으로 돌아가요.</p>`, [
     {label: '취소'},
     {label: '저장', primary: true, onClick: box => {
@@ -2180,8 +2180,8 @@ setNotes(false);
 const PAD_W = 400, PAD_COLS = ['#1E2B27', '#E03131', '#1971C2', '#2F9E44'], PAD_WS = [1.5, 3, 6];
 const P = {text: '', strokes: [], hist: [], mode: 'type', col: PAD_COLS[0], w: PAD_WS[0], key: null, timer: null, penSeen: false};
 const padEl = id => document.getElementById(id);
-$('.pcols').innerHTML = PAD_COLS.map((c, i) => `<button class="pcol ${i ? '' : 'on'}" data-c="${c}" style="--k:${c}" title="펜 색" aria-label="펜 색 ${i + 1}"></button>`).join('');
-$('.pws').innerHTML = PAD_WS.map((w, i) => `<button class="pw ${i ? '' : 'on'}" data-w="${w}" title="펜 굵기" aria-label="펜 굵기 ${i + 1}"><i style="width:${w * 2 + 3}px;height:${w * 2 + 3}px"></i></button>`).join('');
+$('.pcols').innerHTML = PAD_COLS.map((c, i) => `<button class="pcol ${i ? '' : 'on'}" data-c="${esc(c)}" style="--k:${c}" title="펜 색" aria-label="펜 색 ${i + 1}"></button>`).join('');
+$('.pws').innerHTML = PAD_WS.map((w, i) => `<button class="pw ${i ? '' : 'on'}" data-w="${esc(w)}" title="펜 굵기" aria-label="펜 굵기 ${i + 1}"><i style="width:${w * 2 + 3}px;height:${w * 2 + 3}px"></i></button>`).join('');
 const padScale = () => padEl('padPaper').clientWidth / PAD_W;
 function padSize() {
   const paper = padEl('padPaper'), ta = padEl('padText'), cv = padEl('padInk');
@@ -2238,7 +2238,7 @@ async function padMigrate() {
 }
 function padTabs() {
   const el = padEl('padTabs'), cur = P.cur;
-  el.innerHTML = padList().map(p => `<button class="padtab ${p.id === cur ? 'on' : ''}" role="tab" aria-selected="${p.id === cur}" data-pt="${p.id}" title="${p.id === cur ? '한 번 더 누르면 이름 바꾸기' : esc(p.name)}">${esc(p.name)}</button>`).join('')
+  el.innerHTML = padList().map(p => `<button class="padtab ${p.id === cur ? 'on' : ''}" role="tab" aria-selected="${p.id === cur}" data-pt="${esc(p.id)}" title="${p.id === cur ? '한 번 더 누르면 이름 바꾸기' : esc(p.name)}">${esc(p.name)}</button>`).join('')
     + `<button class="iconbtn padren" data-pa="ren" title="이 메모장 이름 바꾸기" aria-label="이 메모장 이름 바꾸기">✎</button><button class="padadd" data-pa="add">＋ 메모 추가</button>`;
   el.querySelector('.padtab.on')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
@@ -2548,7 +2548,7 @@ function closeFs(silent) {
 
 function rubricRows(t) {
   if (!t.rubric.length) return '<div class="note">＋ 기준 추가를 눌러 채점기준을 만들어 주세요.</div>';
-  return t.rubric.map((r, j) => `<div class="rub" data-rub="${r.id}">
+  return t.rubric.map((r, j) => `<div class="rub" data-rub="${esc(r.id)}">
     <span class="no">${j + 1}</span>
     <textarea rows="2" data-rf="text" placeholder="예: 교점을 '선과 선 또는 선과 면이 만나서 생기는 점'이라는 뜻으로 설명함">${esc(r.text)}</textarea>
     <button class="iconbtn delRub" title="기준 삭제">✕</button></div>`).join('');
@@ -2631,7 +2631,7 @@ function openTaskSolve(s, t) {
       <span class="t">✍️ 직접 정리하기 · 문제 ${n} <span class="mloc">${esc(s.title || '')}</span></span>
     </div>
     <div class="fbody">
-      <div class="task" data-task="${t.id}">
+      <div class="task" data-task="${esc(t.id)}">
         <div class="card qcard"><div class="qmeta">문제 ${n}</div><div class="qbig math">${esc(t.question || '(문제가 비어 있어요)')}</div></div>
         <div class="card">
           <h4>나의 답안<span class="sp"></span><button type="button" class="btn small mathBtn" title="수식 넣기 (Ctrl+D)">∑ 수식 <kbd>Ctrl+D</kbd></button></h4>
@@ -2750,7 +2750,7 @@ function itemPreview(type, it) {
 }
 function summaryHtml(s) {
   const nT = s.tasks.length, solved = s.tasks.filter(t => S.answers[t.id]?.kw || S.answers[t.id]?.result).length;
-  const chip = (type, n, txt) => n ? `<span class="chip ${type}" data-go="${type}">${txt}</span>` : '';
+  const chip = (type, n, txt) => n ? `<span class="chip ${type}" data-go="${esc(type)}">${txt}</span>` : '';
   return `<div class="chips">
     <span class="chip mark" data-go="mark">중요도 <span class="stc">${starStr(s.stars)}</span><span class="off">${'★'.repeat(5 - s.stars)}</span> ${STAR_LABEL[s.stars]}</span>
     ${chip('mc', s.misconceptions.length, `⚠️ 오개념 ${s.misconceptions.length}`)}
@@ -2776,13 +2776,13 @@ function renderPanel() {
         extra = E ? `<span class="badge">채점기준 ${it.rubric.length}개</span>`
           : a?.result ? `<span class="badge ok">✔ ${taskPct(it, a)}%</span>` : '<span class="badge">풀어 보기 →</span>';
       }
-      return `<div class="item ${it.id === S.selItem ? 'sel' : ''}${it.mine ? ' mine' : ''}" data-id="${it.id}">
+      return `<div class="item ${it.id === S.selItem ? 'sel' : ''}${it.mine ? ' mine' : ''}" data-id="${esc(it.id)}">
         <div class="bd"><div class="tx math">${it.mine ? '<span class="mytag">내 노트</span>' : type === 'mark' ? '' : `<b>${T.name} ${i + 1}</b> `}${itemPreview(type, it)}</div>
         <div class="loc">📍 ${locText(it)} ${extra}</div></div></div>`;
     }).join('');
     const canAdd = type === 'memo' || type === 'mc';
     if (!cards && !canAdd) return '';
-    return `<div class="sec sec-${type}"><h3>${T.icon} ${T.name} <small>${list.length || ''}</small><span class="sp"></span>${canAdd ? `<button class="btn small" data-add="${type}">＋ 내 ${T.name}</button>` : ''}</h3>
+    return `<div class="sec sec-${type}"><h3>${T.icon} ${T.name} <small>${list.length || ''}</small><span class="sp"></span>${canAdd ? `<button class="btn small" data-add="${esc(type)}">＋ 내 ${T.name}</button>` : ''}</h3>
       ${cards || `<div class="note">아직 없어요.</div>`}</div>`;
   };
   p.innerHTML = `
@@ -2790,11 +2790,11 @@ function renderPanel() {
     <input class="ti" placeholder="소단원 이름 (예: 1. 점, 선, 면)" value="${esc(s.title)}" data-f="title">
     <div class="row">
       <input class="un" placeholder="대단원 (예: Ⅳ. 기본 도형)" value="${esc(s.unit)}" data-f="unit">
-      <input class="pg" type="number" min="1" max="${S.pdf.numPages}" value="${s.page}" data-f="page" title="시작 쪽">
+      <input class="pg" type="number" min="1" max="${esc(S.pdf.numPages)}" value="${esc(s.page)}" data-f="page" title="시작 쪽">
       <button class="iconbtn" id="delSu" title="소단원 삭제">🗑</button>
     </div>` : `
     <div class="unitname">${esc(s.unit)}</div><h2>${esc(s.title || '(제목 없음)')}</h2>
-    <div class="note">${s.page}쪽부터 · <a href="#" id="goSu">교과서에서 보기</a></div>
+    <div class="note">${esc(s.page)}쪽부터 · <a href="#" id="goSu">교과서에서 보기</a></div>
     ${summaryHtml(s)}`}
   </div>
   ${E ? `<div class="sec">
@@ -3169,7 +3169,7 @@ function openMathEditor(ta, opt = {}) {
   ov.innerHTML = `<div class="mbox">
     <div class="mh" title="여기를 끌어서 창을 옮길 수 있어요 (두 번 누르면 가운데로)">∑ 수식 ${editing ? '고치기' : '넣기'} <span class="note">한글 수식 편집기와 같은 방법 · Shift+Esc 또는 Enter 넣기 · Esc 닫기</span></div>
     <div class="mbody">
-      <div class="mkeys">${MATH_KEYS.map((k, i) => `<button type="button" class="mk" data-i="${i}" title="${esc(k[2])}">${esc(k[0])}</button>`).join('')}</div>
+      <div class="mkeys">${MATH_KEYS.map((k, i) => `<button type="button" class="mk" data-i="${esc(i)}" title="${esc(k[2])}">${esc(k[0])}</button>`).join('')}</div>
       <div class="mprev2"></div>
       <textarea class="mhwp" rows="3" spellcheck="false" placeholder="예: {1} over {2} x^2 + sqrt {3}"></textarea>
       <div class="mhelp">
@@ -3455,7 +3455,7 @@ function openSettings() {
     <p class="note">console.anthropic.com에서 발급받은 키를 넣어 주세요. 키는 <b>이 브라우저에만</b> 저장되고, 채점할 때 Anthropic 서버로만 전송됩니다.<br>
     ⚠️ 이 파일은 키를 브라우저에 저장하므로 <b>학생들에게 그대로 배포하면 안 됩니다.</b> (학생용 앱에는 서버를 거쳐 채점하도록 바꿔야 해요)</p>
     <label class="f">채점 모델</label>
-    <select id="cfgModel">${MODELS.map(m => `<option value="${m.id}" ${m.id === cfg.model ? 'selected' : ''}>${m.name}</option>`).join('')}</select>`,
+    <select id="cfgModel">${MODELS.map(m => `<option value="${esc(m.id)}" ${m.id === cfg.model ? 'selected' : ''}>${m.name}</option>`).join('')}</select>`,
     [{label: '취소'}, {label: '저장', primary: true, onClick: box => {
       lsSet('tbl:ai', {key: box.querySelector('#cfgKey').value.trim(), model: box.querySelector('#cfgModel').value});
       toast('AI 설정을 저장했어요.');
@@ -3477,7 +3477,7 @@ const imgPut = rec => { S.imgs[rec.id] = rec; return idbDo('readwrite', st => st
 const PIC_RE = /\[\[그림:([\w-]+)\]\]/g;
 const b64utf8 = str => btoa(unescape(encodeURIComponent(str)));
 const imgSrc = rec => rec.kind === 'svg' ? 'data:image/svg+xml;base64,' + b64utf8(rec.data) : rec.data;
-const imgHtml = id => { const r = S.imgs[id]; return r ? `<img class="tpic" src="${imgSrc(r)}" alt="${esc(r.prompt || '그림')}">` : '<span class="tpic-miss">[그림 없음]</span>'; };
+const imgHtml = id => { const r = S.imgs[id]; return r ? `<img class="tpic" src="${esc(imgSrc(r))}" alt="${esc(r.prompt || '그림')}">` : '<span class="tpic-miss">[그림 없음]</span>'; };
 // AI에게 보낼 때: 그림 자리에 그림 설명을 넣음
 const picToText = txt => String(txt || '').replace(PIC_RE, (_, id) => `(그림${S.imgs[id]?.prompt ? ': ' + S.imgs[id].prompt : ''})`);
 
@@ -3612,7 +3612,7 @@ function openPicEditor(ta, opt = {}) {
   const $o = q => ov.querySelector(q);
   const desc = $o('.pdesc'), prev = $o('.pprev'), stat = $o('.pstat'), ok = $o('[data-a=ok]');
   const show = () => {
-    prev.innerHTML = cur ? `<img src="${imgSrc(cur)}" alt="">` : '<span class="note">그림이 여기에 보여요.</span>';
+    prev.innerHTML = cur ? `<img src="${esc(imgSrc(cur))}" alt="">` : '<span class="note">그림이 여기에 보여요.</span>';
     $o('.pfix').classList.toggle('hidden', !(cur && cur.kind === 'svg'));
     ok.disabled = !cur || busy;
   };
@@ -3739,7 +3739,7 @@ function openTblEditor(ta, opt = {}) {
   const drawGrid = (focus) => {
     const c = nC(); T.r.forEach(r => { while (r.length < c) r.push(''); });
     grid.innerHTML = '<table>' + T.r.map((r, i) => `<tr class="${i === 0 && T.h ? 'hd' : ''}">` +
-      r.map((v, j) => `<td><input data-i="${i}" data-j="${j}" value="${esc(v)}"></td>`).join('') + '</tr>').join('') + '</table>';
+      r.map((v, j) => `<td><input data-i="${esc(i)}" data-j="${esc(j)}" value="${esc(v)}"></td>`).join('') + '</tr>').join('') + '</table>';
     $o('.nr').textContent = T.r.length; $o('.nc').textContent = c;
     drawPrev();
     if (focus) grid.querySelector(`input[data-i="${focus[0]}"][data-j="${focus[1]}"]`)?.focus();
@@ -4169,7 +4169,7 @@ function modal(title, html, buttons, onOpen, onClose, opts = {}) {
   closeModal();
   const root = $('#modalRoot');
   root.innerHTML = `<div class="modal"><div class="box"><div class="mh">${title}</div><div class="mb">${html}</div>
-    <div class="mf">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger' : ''}" data-i="${i}" ${b.danger ? 'style="margin-right:auto"' : ''}>${b.label}</button>`).join('')}</div></div></div>`;
+    <div class="mf">${buttons.map((b, i) => `<button class="btn ${b.primary ? 'primary' : ''} ${b.danger ? 'danger' : ''}" data-i="${esc(i)}" ${b.danger ? 'style="margin-right:auto"' : ''}>${b.label}</button>`).join('')}</div></div></div>`;
   const m = root.firstChild; const box = m.querySelector('.box');
   if (opts.dock) {   // PDF 왼쪽에 붙는 창: 교과서를 가리지 않음
     m.classList.add('dock', 'dock-' + opts.dock);
