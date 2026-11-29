@@ -4,6 +4,10 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 preview_urls = false
 
+# 매일 새벽 3시(한국 시간 = UTC 18시): 휴지통 30일 지난 스터디 정리
+[triggers]
+crons = ["0 18 * * *"]
+
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "imyong"

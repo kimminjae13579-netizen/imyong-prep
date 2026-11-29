@@ -777,6 +777,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .tmmem li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line)}
 .tmmem .tmr{display:flex;align-items:center;gap:6px}
 .admtbl{width:100%;border-collapse:collapse;font-size:14px}
+.admth{font-size:16px;margin:22px 0 6px}.admth small{display:block;font-size:12.5px;font-weight:400;color:var(--sub);margin-top:2px}
 .rqform{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 22px;display:flex;flex-direction:column;gap:12px}
 /* 메시지 화면 (위쪽 📮) */
 .msgbtn{position:relative}
@@ -1613,15 +1614,27 @@ async function gdTeamBox() {
 // 관리 페이지 (관리자만): 모든 스터디 · 사용 공간 · 지우기
 async function gdAdmin() {
   let j; try { j = await apiJ('/admin/teams', undefined, 'GET'); } catch (e) { return toast(e.message); }
-  const rows = j.teams.sort((a, b) => b.used - a.used);
-  const box = modal('🛠 관리 페이지', `<p class="gdhint">스터디 ${rows.length}개 · 전체 <b>${fmtMB(j.total)}</b> (R2 10GB까지 무료, 그 뒤 1GB당 월 약 $0.015)</p>
+  const rows = j.teams.filter(t => !t.deleted).sort((a, b) => b.used - a.used), trash = j.teams.filter(t => t.deleted).sort((a, b) => a.deleted.until - b.deleted.until);
+  const box = modal('🛠 관리 페이지', `<p class="gdhint">스터디 ${rows.length}개 · 전체 <b>${fmtMB(j.total)}</b>${trash.length ? ' (휴지통 포함)' : ''} (R2 10GB까지 무료, 그 뒤 1GB당 월 약 $0.015)</p>
     <table class="admtbl"><thead><tr><th>스터디</th><th>팀장</th><th>팀원</th><th>공간</th><th>만든 날</th><th></th></tr></thead><tbody>
     ${rows.map(t => `<tr><td>${esc(t.name)}</td><td><small>${esc(t.leader)}</small></td><td>${t.people ? `<details><summary>${t.members}명</summary>${t.people.sort((x, y) => y.leader - x.leader).map(p => `<div class="admp">${p.leader ? '👑 ' : ''}${esc(p.name || '이름 없음')} <small>${esc(p.email)}${p.used ? ' · ' + fmtMB(p.used) : ''}</small></div>`).join('')}</details>` : t.members}</td><td>${fmtMB(t.used)}</td><td><small>${dstr(t.created)}</small></td><td><button class="btn small danger" data-adm="${esc(t.id)}" data-n="${esc(t.name)}">삭제</button></td></tr>`).join('')}
-    </tbody></table>`, [{label: '닫기', primary: true}]);
+    </tbody></table>
+    <h3 class="admth">🗑 휴지통 <small>지운 스터디는 30일 동안 여기 있다가 진짜로 지워져요. 그동안 공간은 그대로 차지해요.</small></h3>
+    ${trash.length ? `<table class="admtbl"><thead><tr><th>스터디</th><th>팀장</th><th>공간</th><th>지운 날</th><th>진짜로 지워지는 날</th><th></th></tr></thead><tbody>
+    ${trash.map(t => `<tr><td>${esc(t.name)}</td><td><small>${esc(t.leader)}</small></td><td>${fmtMB(t.used)}</td><td><small>${dstr(t.deleted.at)}<br>${esc(t.deleted.by)}</small></td><td><small>${dstr(t.deleted.until)}</small></td>
+      <td style="white-space:nowrap"><button class="btn small primary" data-tr="restore" data-id="${esc(t.id)}" data-n="${esc(t.name)}">되살리기</button> <button class="btn small danger" data-tr="purge" data-id="${esc(t.id)}" data-n="${esc(t.name)}">바로 지우기</button></td></tr>`).join('')}
+    </tbody></table>` : '<p class="gdhint">휴지통이 비어 있어요.</p>'}`, [{label: '닫기', primary: true}]);
   box.classList.add('gdbox');
   $$('[data-adm]', box).forEach(b => b.onclick = async () => {
-    if (!confirm(`「${b.dataset.n}」 스터디를 지울까요?\n그 스터디의 기록·영상·파일이 모두 지워지고 되살릴 수 없어요.`)) return;
-    try { await api(`/t/${b.dataset.adm}`, {method: 'DELETE'}); toast('지웠어요.'); closeModal(); gdAdmin(); } catch (e) { toast(e.message); }
+    if (!confirm(`「${b.dataset.n}」 스터디를 지울까요?\n휴지통으로 옮겨지고, 30일 안에는 되살릴 수 있어요.`)) return;
+    try { await api(`/t/${b.dataset.adm}`, {method: 'DELETE'}); toast('휴지통으로 옮겼어요.'); closeModal(); gdAdmin(); } catch (e) { toast(e.message); }
+  });
+  $$('[data-tr]', box).forEach(b => b.onclick = async () => {
+    const id = b.dataset.id, n = b.dataset.n, purge = b.dataset.tr === 'purge';
+    if (!confirm(purge ? `「${n}」 스터디를 지금 진짜로 지울까요?\n기록·영상·파일이 모두 지워지고 다시는 되살릴 수 없어요.` : `「${n}」 스터디를 되살릴까요?\n팀원들의 스터디 목록에 다시 나타나요.`)) return;
+    b.disabled = true;
+    try { purge ? await api(`/admin/teams/${id}`, {method: 'DELETE'}) : await apiJ(`/admin/teams/${id}/restore`, {}); toast(purge ? '진짜로 지웠어요.' : '되살렸어요.'); closeModal(); gdAdmin(); }
+    catch (e) { toast(e.message); b.disabled = false; }
   });
 }
 document.addEventListener('click', async e => {
@@ -1642,13 +1655,13 @@ document.addEventListener('click', async e => {
   if (a === 'kick') return run(async () => { if (!confirm(`${btn.dataset.e} 님을 스터디에서 내보낼까요?`)) return; await apiJ(T + '/kick', {email: btn.dataset.e}); gdTeamBox(); });
   if (a === 'toleader') return run(async () => { if (!confirm(`${btn.dataset.e} 님에게 팀장을 넘길까요?`)) return; await apiJ(T + '/leader', {email: btn.dataset.e}); await gdRefreshMe(); });
   if (a === 'delteam') return run(async () => {
-    if (!confirm(`「${gdTeamInfo?.name}」 스터디를 지울까요?\n스터디원 모두의 기록·영상·파일이 저장소에서 지워지고 되살릴 수 없어요.\n(각자 컴퓨터에 받아 둔 것은 남아요)`)) return;
-    await api(T, {method: 'DELETE'}); localStorage.removeItem('imysync:team'); toast('스터디를 지웠어요.'); await gdRefreshMe();
+    if (!confirm(`「${gdTeamInfo?.name}」 스터디를 지울까요?\n스터디원 모두가 이 스터디를 쓸 수 없게 돼요.\n30일 안에는 관리자에게 요청하면 되살릴 수 있고, 그 뒤에는 기록·영상·파일이 모두 지워져요.`)) return;
+    await api(T, {method: 'DELETE'}); localStorage.removeItem('imysync:team'); toast('스터디를 지웠어요. 30일 안에는 관리자에게 요청하면 되살릴 수 있어요.'); await gdRefreshMe();
   });
   if (a === 'leave') return run(async () => {
     const t = gdTeamInfo, alone = t && t.isLeader && t.members.length === 1;
     if (t?.isLeader && !alone) return toast('팀장은 먼저 다른 팀원에게 팀장을 넘겨야 나갈 수 있어요.');
-    if (!confirm(alone ? '혼자 있는 스터디라 나가면 스터디가 지워져요. 나갈까요?' : '이 스터디에서 나갈까요?\n이 컴퓨터의 기록은 남아요.')) return;
+    if (!confirm(alone ? '혼자 있는 스터디라 나가면 스터디가 지워져요. (30일 안에는 관리자에게 요청하면 되살릴 수 있어요) 나갈까요?' : '이 스터디에서 나갈까요?\n이 컴퓨터의 기록은 남아요.')) return;
     await apiJ(T + '/leave', {}); localStorage.removeItem('imysync:team'); toast('스터디에서 나왔어요.'); await gdRefreshMe();
   });
 });

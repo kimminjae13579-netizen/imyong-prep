@@ -8,7 +8,8 @@
      admin/messages.json          관리자가 팀장에게 보낸 메시지
      teams/<id>/qna.json          관리자가 그 스터디에만 답한 Q&A
      users/<이메일>.json           {teams: [팀 id…]}
-     teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated}
+     teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated, deleted?: {at, by}}
+                                  deleted가 있으면 휴지통: 팀원에게는 없는 스터디, 파일은 그대로, 30일 뒤 진짜로 지움 (관리자가 되살릴 수 있음)
      teams/<id>/doc/<이름>.json    data(임용 준비 기록) · textbook(교과서 분석 기록)
      teams/<id>/files/<키>         영상 · PDF · 사진 · 메모장 (customMetadata.by = 올린 사람)
    환경 값 (wrangler.toml): CLIENT_ID, ADMIN_EMAILS, ORIGINS / 비밀 값: SESSION_SECRET, NTFY_TOPIC(관리자 휴대폰 알림 채널, 없으면 알림 안 보냄)
@@ -41,7 +42,9 @@ export default {
     const h = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) h.set(k, v);
     return new Response(res.body, {status: res.status, headers: h});
-  }
+  },
+  // 매일 새벽 3시(한국 시간): 휴지통에 30일 넘게 있던 스터디를 진짜로 지움
+  async scheduled(ev, env, ctx) { ctx.waitUntil(purgeTrash(env)); }
 };
 
 function corsHeaders(req, env) {
@@ -66,7 +69,8 @@ async function handle(req, env) {
   if (p[0] === 'qna') return qna(req, env, me, p.slice(1));
   if (p[0] === 'req') return requests(req, env, me, p.slice(1));
   if (p[0] === 'msg') return messages(req, env, me, p.slice(1));
-  if (p[0] === 'admin' && p[1] === 'teams' && m === 'GET') return adminTeams(env, me);
+  if (p[0] === 'admin' && p[1] === 'teams' && m === 'GET' && !p[2]) return adminTeams(env, me);
+  if (p[0] === 'admin' && p[1] === 'teams' && p[2]) return adminTrash(req, env, me, p[2], p[3] || '');
   if (p[0] === 'teams' && m === 'POST' && p.length === 1) return createTeam(req, env, me);
   if (p[0] === 'join' && m === 'POST') return joinTeam(req, env, me);
   if (p[0] === 't' && p[1]) return teamRoute(req, env, me, p.slice(1), url);
@@ -142,7 +146,7 @@ const teamView = (t, me) => ({id: t.id, name: t.name, leader: t.leader, members:
 
 async function meInfo(env, me) {
   const u = (await getJSON(env, userKey(me.email)))?.v || {teams: []}, teams = [];
-  for (const id of u.teams) { const t = (await getJSON(env, teamKey(id)))?.v; if (t && t.members.includes(me.email)) teams.push({id, name: t.name, leader: t.leader}); }
+  for (const id of u.teams) { const t = (await getJSON(env, teamKey(id)))?.v; if (t && !t.deleted && t.members.includes(me.email)) teams.push({id, name: t.name, leader: t.leader}); }
   return {email: me.email, name: me.name, admin: isAdmin(env, me.email), teams};
 }
 
@@ -167,7 +171,7 @@ async function joinTeam(req, env, me) {
   if (!id || !code) fail('초대 링크가 이상해요. 다시 받아 주세요.');
   let bad = false;
   const t = await mutate(env, teamKey(id), t => {
-    if (!t || t.invite !== code) { bad = true; return undefined; }
+    if (!t || t.deleted || t.invite !== code) { bad = true; return undefined; }
     if (t.members.includes(me.email)) return undefined;
     t.members.push(me.email); t.names = {...(t.names || {}), [me.email]: me.name}; t.updated = Date.now(); return t;
   });
@@ -177,10 +181,35 @@ async function joinTeam(req, env, me) {
 }
 async function loadTeam(env, id, me) {
   const t = (await getJSON(env, teamKey(id)))?.v;
-  if (!t) fail('없는 스터디예요.', 404);
+  if (!t || t.deleted) fail('없는 스터디예요.', 404);
   if (!t.members.includes(me.email)) fail('이 스터디의 팀원이 아니에요.', 403);
   return t;
 }
+/* ---------- 휴지통 ---------- */
+const TRASH_DAYS = 30;
+// 지우기 = 휴지통으로: 파일은 그대로 두고 표시만, 팀원들의 스터디 목록에서 빼고 초대 링크도 바꿈
+async function trashTeam(env, t, me) {
+  await mutate(env, teamKey(t.id), x => { if (!x || x.deleted) return undefined; x.deleted = {at: Date.now(), by: me.email}; x.invite = rid(16); return x; });
+  for (const e of t.members) await delUserTeam(env, e, t.id);
+}
+async function purgeTrash(env) {
+  for (const t of await allTeams(env)) if (t.deleted && Date.now() - t.deleted.at > TRASH_DAYS * 864e5) await deleteTeam(env, t);
+}
+// 관리자: 되살리기 (POST …/restore) · 바로 진짜로 지우기 (DELETE)
+async function adminTrash(req, env, me, id, what) {
+  if (!isAdmin(env, me.email)) fail('관리자만 할 수 있어요.', 403);
+  if (!/^[\w]{6,20}$/.test(id)) fail('없는 스터디예요.', 404);
+  const t = (await getJSON(env, teamKey(id)))?.v;
+  if (!t || !t.deleted) fail('휴지통에 없는 스터디예요.', 404);
+  if (what === 'restore' && req.method === 'POST') {
+    const nt = await mutate(env, teamKey(id), x => { if (!x || !x.deleted) return undefined; delete x.deleted; x.updated = Date.now(); return x; });
+    for (const e of nt.members) await addUserTeam(env, e, id);
+    return json({ok: true});
+  }
+  if (!what && req.method === 'DELETE') { await deleteTeam(env, t); return json({ok: true}); }
+  fail('없는 주소예요.', 404);
+}
+// 진짜로 지우기: 그 스터디의 모든 파일
 async function deleteTeam(env, t) {
   let cursor;
   do {
@@ -197,8 +226,9 @@ async function teamRoute(req, env, me, p, url) {
   // 팀 삭제는 관리자도 할 수 있음 (팀원이 아니어도)
   if (!what && m === 'DELETE') {
     const t = (await getJSON(env, teamKey(id)))?.v; if (!t) fail('없는 스터디예요.', 404);
+    if (t.deleted) fail('이미 지운 스터디예요.', 404);
     if (t.leader !== me.email && !isAdmin(env, me.email)) fail('팀장만 스터디를 지울 수 있어요.', 403);
-    await deleteTeam(env, t); return json({ok: true});
+    await trashTeam(env, t, me); return json({ok: true});
   }
   const t = await loadTeam(env, id, me), leader = t.leader === me.email;
   if (!what && m === 'GET') return json(teamView(t, me));
@@ -206,7 +236,7 @@ async function teamRoute(req, env, me, p, url) {
     const body = await req.json().catch(() => ({}));
     if (what === 'leave') {
       if (leader && t.members.length > 1) fail('팀장은 먼저 다른 팀원에게 팀장을 넘겨야 나갈 수 있어요.');
-      if (leader) { await deleteTeam(env, t); return json({ok: true, deleted: true}); }
+      if (leader) { await trashTeam(env, t, me); return json({ok: true, deleted: true}); }
       await mutate(env, teamKey(id), t => { t.members = t.members.filter(e => e !== me.email); t.updated = Date.now(); return t; });
       await delUserTeam(env, me.email, id); return json({ok: true});
     }
@@ -366,7 +396,7 @@ async function allTeams(env) {
   const out = []; let cursor;
   do {
     const l = await env.BUCKET.list({prefix: 'teams/', delimiter: '/', cursor});
-    for (const pre of l.delimitedPrefixes) { const t = (await getJSON(env, pre + 'team.json'))?.v; if (t) out.push(t); }
+    for (const pre of l.delimitedPrefixes) { const t = (await getJSON(env, pre + 'team.json'))?.v; if (t) out.push(t); }   // 휴지통 것도 포함
     cursor = l.truncated ? l.cursor : undefined;
   } while (cursor);
   return out;
@@ -381,7 +411,7 @@ async function messages(req, env, me, sub) {
   if (what === 'send' && m === 'POST') {
     const {teams, text} = await req.json().catch(() => ({})), t = String(text || '').trim().slice(0, 4000);
     if (!t) fail('메시지를 써 주세요.');
-    const all = await allTeams(env), pick = teams === 'all' ? all : all.filter(x => (Array.isArray(teams) ? teams : []).includes(x.id));
+    const all = (await allTeams(env)).filter(x => !x.deleted), pick = teams === 'all' ? all : all.filter(x => (Array.isArray(teams) ? teams : []).includes(x.id));
     if (!pick.length) fail('받을 스터디를 골라 주세요.');
     const to = [];
     for (const x of pick) if (!to.some(r => r.email === x.leader)) to.push({email: x.leader, name: (x.names || {})[x.leader] || '', team: x.name});
@@ -454,13 +484,15 @@ async function qna(req, env, me, sub = []) {
 /* ---------- 관리자: 모든 팀 ---------- */
 async function adminTeams(env, me) {
   if (!isAdmin(env, me.email)) fail('관리자만 볼 수 있어요.', 403);
+  await purgeTrash(env);   // 30일 지난 휴지통은 여기서도 정리
   const out = []; let cursor, total = 0;
   do {
     const l = await env.BUCKET.list({prefix: 'teams/', delimiter: '/', cursor});
     for (const pre of l.delimitedPrefixes) {
       const t = (await getJSON(env, pre + 'team.json'))?.v; if (!t) continue;
       out.push({id: t.id, name: t.name, leader: t.leader, members: t.members.length,
-        people: t.members.map(e => ({email: e, name: (t.names || {})[e] || '', used: (t.byMember || {})[e] || 0, leader: e === t.leader})), used: t.used || 0, created: t.created, updated: t.updated});
+        people: t.members.map(e => ({email: e, name: (t.names || {})[e] || '', used: (t.byMember || {})[e] || 0, leader: e === t.leader})), used: t.used || 0, created: t.created, updated: t.updated,
+        deleted: t.deleted ? {...t.deleted, until: t.deleted.at + TRASH_DAYS * 864e5} : null});
       total += t.used || 0;
     }
     cursor = l.truncated ? l.cursor : undefined;
