@@ -780,7 +780,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .rqform{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 22px;display:flex;flex-direction:column;gap:12px}
 /* 메시지 화면 (위쪽 📮) */
 .msgbtn{position:relative}
-.msgbtn i{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#E03131;color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:18px;display:none}
+.msgbtn i{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#E03131;color:#fff;font-size:12px;font-style:normal;font-weight:700;line-height:17px;text-align:center;border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);display:none;pointer-events:none}
 .msgbtn i.on{display:block}
 .mtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:0 0 18px}
 .mtab{border:none;background:none;padding:10px 14px;font-size:15px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px 8px 0 0}
@@ -4616,6 +4616,9 @@ route();
 // 스터디: 로그인·스터디가 있으면 열자마자 맞춤 (로그인이 끝났으면 ☁️ 다시 로그인 표시)
 if (GD.on && !GD_ONFILE) gdReady() ? gdSync() : (GD.state = 'need', gdShow());
 if (gdReady() && !GD_ONFILE) gdRefreshMe();
+// 📮 숫자: 창이 열려 있으면 1분마다, 다른 창에 갔다 돌아오면 바로 새 메시지·답변을 확인
+setInterval(() => { if (document.visibilityState === 'visible') reqFetch().then(msgBadge); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reqFetch().then(msgBadge); });
 gdShow();
 gdShow();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});   // 인터넷 없어도 앱이 열리게
