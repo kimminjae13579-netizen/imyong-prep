@@ -797,7 +797,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .mteams label:has(input:checked){border-color:var(--board);background:#EAF4EF}
 .mteams small{color:var(--sub)}.mteams .mall{border-style:dashed}
 .notice p{margin:0 0 10px;line-height:1.7;word-break:keep-all}.notice .nfight{font-weight:700;font-size:18px;color:var(--board)}
-.notice .nadd{margin:14px 0 0;padding:10px 12px;background:#FBF3E4;border-radius:8px;color:#5A3A08}
+.notice .nlist{margin:0 0 14px;padding-left:1.4em;line-height:1.7;word-break:keep-all}.notice .nlist li+li{margin-top:8px}.notice .nfight{margin:0}
 .qbase.qteam{background:#E6F4EA;color:#2F7A3E;margin-left:6px}
 .faq.tadm{border-left-color:#2F9E44}
 .qto.off{opacity:.5;cursor:default}
@@ -1445,10 +1445,12 @@ function showNotice() {
   if (now >= NOTICE_END || now < (+localStorage.getItem('imysync:noticeHide') || 0) || $('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
   const hide = days => { try { localStorage.setItem('imysync:noticeHide', String(Date.now() + days * 864e5)); } catch {} };
   modal('📢 안내', `<div class="notice">
-      <p>임용고시 2차를 준비할 수 있는 앱입니다.</p>
-      <p>사용 방법이 궁금하시면 <b>톱니(⚙️) → 사용설명서</b>를 눌러서 사용법을 확인하시면 됩니다.</p>
-      <p class="nfight">2차 준비 파이팅!!</p>
-      <p class="nadd">📮 관리자에게 요청하기는 위쪽 <b>✉️(메시지 버튼)</b>을 누르면 됩니다.</p></div>`, [
+      <ol class="nlist">
+        <li>임용고시 2차를 준비할 수 있는 앱입니다. 사용 방법이 궁금하시면 <b>톱니(⚙️) → 사용설명서</b>를 눌러서 사용법을 확인하시면 됩니다.</li>
+        <li>관리자에게 요청하기는 위쪽 <b>✉️(메시지 버튼)</b>을 누르면 됩니다.</li>
+        <li>제가 교과서 분석한 자료가 필요하시면 <b>관리자에게 요청하기</b>를 통해 메일 주소와 함께 메시지를 보내 주세요.</li>
+      </ol>
+      <p class="nfight">2차 준비 파이팅!!</p></div>`, [
     {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
     {label: '닫기', primary: true, onClick: () => hide(1)}
   ]);
