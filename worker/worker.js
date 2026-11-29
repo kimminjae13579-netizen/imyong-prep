@@ -11,10 +11,19 @@
      teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated}
      teams/<id>/doc/<이름>.json    data(임용 준비 기록) · textbook(교과서 분석 기록)
      teams/<id>/files/<키>         영상 · PDF · 사진 · 메모장 (customMetadata.by = 올린 사람)
-   환경 값 (wrangler.toml): CLIENT_ID, ADMIN_EMAILS, ORIGINS / 비밀 값: SESSION_SECRET
+   환경 값 (wrangler.toml): CLIENT_ID, ADMIN_EMAILS, ORIGINS / 비밀 값: SESSION_SECRET, NTFY_TOPIC(관리자 휴대폰 알림 채널, 없으면 알림 안 보냄)
    ========================================================= */
 
 const SESSION_DAYS = 30;
+let CTX = null;
+// 관리자 휴대폰 알림 (ntfy.sh): 이름·이메일·글 내용은 넣지 않음. 응답을 기다리지 않고, 실패해도 요청·질문 저장에는 영향 없음
+const APP_URL = 'https://kimminjae13579-netizen.github.io/imyong-prep/';
+function notifyAdmin(env, me, title, hash) {
+  if (!env.NTFY_TOPIC || isAdmin(env, me.email)) return;   // 관리자 자신이 보낸 것은 알리지 않음
+  const p = fetch('https://ntfy.sh/', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({topic: env.NTFY_TOPIC, title, message: '임용 준비 앱에서 확인해 주세요.', click: APP_URL + hash, tags: ['bell']})}).catch(() => {});
+  if (CTX) CTX.waitUntil(p);
+}
 // 제한 (0 = 제한 없음). 나중에 필요하면 숫자만 바꾸면 됨
 const TEAM_QUOTA_BYTES = 20 * 1024 ** 3;   // 팀(스터디)당 용량: 20GB
 const TEAMS_PER_USER = 0;        // 한 사람이 만들 수 있는 팀 수
@@ -22,7 +31,8 @@ const DOC_NAMES = new Set(['data', 'textbook']);
 const KEY_RE = /^[\w:.\-\/]{1,200}$/;
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
+    CTX = ctx;
     const cors = corsHeaders(req, env);
     if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
     let res;
@@ -318,12 +328,15 @@ async function requests(req, env, me, sub) {
     const {id, text} = await req.json().catch(() => ({})), t = String(text || '').trim().slice(0, 4000);
     if (!t) fail('요청 내용을 써 주세요.');
     const rqid = /^[\w-]{4,40}$/.test(String(id || '')) ? String(id) : rid(12);
+    let added = false;
     await mutate(env, REQ_KEY, L => {
       L = L || [];
       if (L.some(x => x.id === rqid)) return undefined;
+      added = true;
       if (L.filter(x => x.by === me.email && !x.reply).length >= REQ_MAX) fail(`답을 기다리는 요청이 ${REQ_MAX}개예요. 답이 온 뒤에 더 보내 주세요.`, 429);
       L.push({id: rqid, text: t, by: me.email, name: me.name || '', at: Date.now(), reply: '', repliedAt: 0}); return L;
     });
+    if (added) notifyAdmin(env, me, '📮 새 요청이 왔어요', '#msg');
     return json({id: rqid});
   }
   if (what === 'mine' && m === 'DELETE' && sub[1]) {   // 내 요청 지우기
@@ -390,12 +403,15 @@ async function qna(req, env, me, sub = []) {
     const qid = /^[\w-]{4,40}$/.test(String(id || '')) ? String(id) : rid(12);
     let tm = null;   // 답을 우리 스터디원에게만 보일 질문
     if (team) { const t = await loadTeam(env, String(team), me); tm = {id: t.id, name: t.name}; }
+    let added = false;
     await mutate(env, INBOX, L => {
       L = L || [];
       if (L.some(x => x.id === qid)) return undefined;
+      added = true;
       if (L.filter(x => x.by === me.email).length >= ASK_MAX) fail(`답변을 기다리는 질문이 ${ASK_MAX}개예요. 답이 달린 뒤에 더 물어봐 주세요.`, 429);
       L.push({id: qid, q: text, by: me.email, name: me.name || '', at: Date.now(), ...(tm ? {team: tm.id, teamName: tm.name} : {})}); return L;
     });
+    if (added) notifyAdmin(env, me, tm ? '💬 새 질문이 왔어요 (스터디에만 공개)' : '💬 새 질문이 왔어요 (모두에게 공개)', '#qna');
     return json({id: qid});
   }
   if (what === 'mine' && m === 'GET') {
