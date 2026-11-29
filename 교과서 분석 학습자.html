@@ -232,7 +232,7 @@ textarea:focus,input:focus{outline:2px solid var(--accent-soft);border-color:var
 .pagebox.drop-target{outline:4px dashed var(--accent);outline-offset:3px}
 .pins{position:absolute;inset:0;pointer-events:none}
 .pin{position:absolute;pointer-events:auto;transform:translate(-14px,-12px);cursor:pointer;user-select:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.22);z-index:1}
-body.edit .pin{touch-action:none;cursor:grab}
+body.edit .pin,.pin.mine{touch-action:none;cursor:grab}
 .pin:hover{z-index:3;filter:brightness(1.04)}
 .pin.sel{outline:3px solid var(--accent);outline-offset:2px;z-index:2}
 .pin.dragging,.item.dragging{opacity:.4}
@@ -526,7 +526,7 @@ body.edit .pin.hlt .hr{cursor:grab}
 .pin.hlt .hh.l{left:-5px}
 .pin.hlt .hh.r{right:-5px}
 .pin.hlt .hh::before{content:"";position:absolute;inset:-6px -8px}
-body.edit .pin.hlt:hover .hh,body.edit .pin.hlt.sel .hh,.pin.hlt.resizing .hh{opacity:.85}
+body.edit .pin.hlt:hover .hh,body.edit .pin.hlt.sel .hh,.pin.mine.hlt:hover .hh,.pin.mine.hlt.sel .hh,.pin.hlt.resizing .hh{opacity:.85}
 @media (pointer:coarse){ body.edit .pin.hlt .hh{opacity:.55;width:14px} body.edit .pin.hlt .hh.l{left:-7px} body.edit .pin.hlt .hh.r{right:-7px} }
 .pin.hlt.labghost{width:auto;height:auto}
 .pin.hlt.labghost .ulab{position:static;transform:none;margin:0;display:inline-block}
@@ -734,6 +734,10 @@ body.padOn .main{grid-template-columns:270px 1fr 440px}
 .hcsec{display:flex;flex-direction:column;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:9px}
 .hcl{font-size:12.5px;font-weight:700;color:var(--sub);text-align:center;line-height:1.3}
 .hcols{display:grid;grid-template-columns:repeat(2,34px);gap:8px;justify-content:center}
+#hcPen{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 4px}
+.hci{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.hcn{font-size:12px;line-height:1.25;text-align:center;word-break:keep-all;overflow-wrap:anywhere;color:var(--sub);border-radius:4px;padding:1px 3px;max-width:100%;cursor:text;user-select:none}
+.hcn:hover{background:#F1F3F5;color:var(--ink)}
 .hcd{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #B9C6C0;padding:0;background:var(--hb);cursor:pointer}
 .hcd:hover{box-shadow:0 0 0 2px var(--hb)}
 .hcd.on{box-shadow:0 0 0 3px var(--ink)}
@@ -1824,7 +1828,7 @@ $('#pages').addEventListener('click', e => {
   if (rb) { const m = S.bms.find(x => x.page === +rb.dataset.page); if (m) bmTitle(m); return; }
   const note = e.target.closest('.mnote'); if (note) return note.dataset.id && openItem(note.dataset.id);
   const pin = e.target.closest('.pin');
-  if (pin) { if (S.mode !== 'edit') openItem(pin.dataset.id); return; }   // 편집 모드는 끌기/누르기로 처리
+  if (pin) { if (S.mode !== 'edit' && !pin.classList.contains('mine')) openItem(pin.dataset.id); return; }   // 편집 모드·내 메모는 끌기/누르기로 처리
   const tag = e.target.closest('.tag'); if (tag) return selectSu(tag.dataset.id, false);
   const add = e.target.closest('.addhere'); if (add) addSu(+add.dataset.n);
 });
@@ -2069,11 +2073,28 @@ function hlFill(el, R) {
   el.style.setProperty('--labtop', ((R[0].y0 - b.y0) / h * 100) + '%');
 }
 // 편집 모드: 칠한 조각 양 끝에 크기 조절 손잡이
-function addHandles(el) { if (S.mode === 'edit') el.querySelectorAll('.hr').forEach(h => h.innerHTML = '<b class="hh l" title="끌어서 길이 조절"></b><b class="hh r" title="끌어서 길이 조절"></b>'); }
+function addHandles(el) { if (S.mode === 'edit' || el.classList.contains('mine')) el.querySelectorAll('.hr').forEach(h => h.innerHTML = '<b class="hh l" title="끌어서 길이 조절"></b><b class="hh r" title="끌어서 길이 조절"></b>'); }
 const JOSA = {task: '를', memo: '를', mc: '을'};
 /* 내 메모 형광펜 색 (노랑·파랑·초록·보라) · 색만 보기 — 예전 메모는 색이 없으면 초록 */
 const HC = [['y', '노랑'], ['b', '파랑'], ['g', '초록'], ['p', '보라']];
-const HC_DOTS = k => HC.map(([c, n]) => `<button type="button" class="hcd" data-hc="${c}" data-${k}="${c}" title="${n}" aria-label="${n}"></button>`).join('');
+// 색 이름은 바꿀 수 있음 ('tbl:hcname' = {색: 이름}, 스터디 기록과 함께 저장)
+const hcName = c => lsGet('tbl:hcname', {})[c] || HC.find(x => x[0] === c)?.[1] || '';
+const HC_DOTS = k => HC.map(([c]) => `<button type="button" class="hcd" data-hc="${c}" data-${k}="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button>`).join('');
+// 메모 형광펜 색: 동그라미 밑에 이름 (더블클릭하면 이름 바꾸기)
+const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${c}" data-pen="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${c}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('');
+function hcDraw() { $('#hcPen').innerHTML = HC_PEN(); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi(); }
+function hcRename(c) {
+  const def = HC.find(x => x[0] === c)[1];
+  modal('🖍 형광펜 이름', `<input type="text" id="hcNm" value="${esc(hcName(c))}" maxlength="12" placeholder="${def}" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
+    <p style="margin:8px 0 0;font-size:13px;color:var(--sub)">비워 두고 저장하면 원래 이름(${def})으로 돌아가요.</p>`, [
+    {label: '취소'},
+    {label: '저장', primary: true, onClick: box => {
+      const v = box.querySelector('#hcNm').value.trim(), all = {...lsGet('tbl:hcname', {})};
+      if (v && v !== def) all[c] = v; else delete all[c];
+      lsSet('tbl:hcname', all); hcDraw();
+    }}
+  ], box => { const i = box.querySelector('#hcNm'); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) box.querySelector('.mf .primary').click(); }; });
+}
 S.pen = lsGet('tbl:pen', 'g'); S.only = null;
 // 색만 보기: 그 색으로 칠한 내 메모만 남기고 나머지 표시는 숨김
 const hcShown = x => !S.only || (x.type === 'memo' && x.it.mine && (x.it.color || 'g') === S.only && hlRects(x.it.pos));
@@ -2081,7 +2102,8 @@ function hcUi() {
   document.querySelectorAll('#hcPen .hcd').forEach(b => b.classList.toggle('on', b.dataset.pen === S.pen));
   document.querySelectorAll('#palette [data-only]').forEach(b => b.classList.toggle('on', b.dataset.only === (S.only || '')));
 }
-$('#hcPen').innerHTML = HC_DOTS('pen'); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi();
+hcDraw();
+$('#hcPen').addEventListener('dblclick', e => { const n = e.target.closest('[data-hcn]'); if (n) { e.preventDefault(); hcRename(n.dataset.hcn); } });
 $('#palette').addEventListener('click', e => {
   const pen = e.target.closest('[data-pen]')?.dataset.pen, only = e.target.closest('[data-only]');
   if (pen) {   // 색을 고르면 바로 메모 형광펜 시작 (칠하는 중이면 색만 바꿈)
@@ -2091,7 +2113,7 @@ $('#palette').addEventListener('click', e => {
   if (only) {
     S.only = only.dataset.only && S.only !== only.dataset.only ? only.dataset.only : null;   // 같은 색을 한 번 더 누르면 전체
     hcUi(); renderPins();
-    if (S.only) { const nm = HC.find(x => x[0] === S.only)[1], n = allItems().filter(x => x.it.pos && hcShown(x)).length; toast(n ? `${nm} 메모 ${n}개만 보여요` : `${nm} 메모가 없어요`); }
+    if (S.only) { const nm = hcName(S.only), n = allItems().filter(x => x.it.pos && hcShown(x)).length; toast(n ? `${nm} 메모 ${n}개만 보여요` : `${nm} 메모가 없어요`); }
   }
 });
 function startHl(type) {
@@ -2384,7 +2406,8 @@ $('#palette').addEventListener('pointerdown', e => {
   });
 });
 $('#pages').addEventListener('pointerdown', e => {
-  const pin = e.target.closest('.pin'); if (!pin || S.mode !== 'edit') return;
+  // 편집 모드이거나 내가 단 메모·오개념이면 끌어서 옮김 (형광펜·글자 버튼·길이 손잡이)
+  const pin = e.target.closest('.pin'); if (!pin || (S.mode !== 'edit' && !pin.classList.contains('mine'))) return;
   const id = pin.dataset.id;
   // 형광펜 양 끝 손잡이: 길이 조절
   const hh = e.target.closest('.hh');

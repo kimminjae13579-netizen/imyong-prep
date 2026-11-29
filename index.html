@@ -777,18 +777,38 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .tmmem li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line)}
 .tmmem .tmr{display:flex;align-items:center;gap:6px}
 .admtbl{width:100%;border-collapse:collapse;font-size:14px}
-.reqbar{display:flex;align-items:center;gap:14px;margin-top:16px;padding:16px 20px;border-radius:16px;text-decoration:none;background:#FBF3E4;color:#5A3A08;border:1px solid #EFD9B0;transition:transform .12s,border-color .12s}
-.reqbar:hover{transform:translateY(-2px);border-color:#D9A85C}.reqbar:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-.reqbar .rqi{font-size:28px}.reqbar .rqt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.reqbar .rqt b{font-family:var(--serif);font-size:clamp(17px,2vw,21px)}.reqbar .rqt small{color:#8A6A3A;word-break:keep-all}
-.reqbar .new,.rqs{white-space:nowrap}.reqbar .new{background:#E03131;color:#fff;border-radius:999px;padding:4px 10px;font-size:13px}
-@media (max-width:520px){.reqbar{padding:12px 14px;gap:10px;border-radius:12px}.reqbar .rqt small{font-size:12px}}
-.rqform{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 20px}
+.rqform{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 22px;display:flex;flex-direction:column;gap:12px}
+/* 메시지 화면 (위쪽 ✉️) */
+.msgbtn{position:relative}
+.msgbtn i{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#E03131;color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:18px;display:none}
+.msgbtn i.on{display:block}
+.mtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:0 0 18px}
+.mtab{border:none;background:none;padding:10px 14px;font-size:15px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px 8px 0 0}
+.mtab:hover{background:rgba(0,0,0,.04)}.mtab.on{color:var(--ink);border-bottom-color:var(--board)}
+.mtab b{background:#E03131;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px}
+.mshint{color:var(--sub);margin:0 0 12px;font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill.wait{background:#FFF3BF;color:#7A5A00}.pill.ok{background:#E6F4EA;color:#2F7A3E}.pill.new{background:#E03131;color:#fff}
+.rqc.msg{border-left-color:#1C7ED6}
+.rqto{font-size:13px;color:var(--sub);margin-top:6px}.rqto small{color:inherit}
+.rqfil{display:flex;gap:8px;margin:0 0 14px}
+.mteams{display:flex;flex-wrap:wrap;gap:8px}
+.mteams label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;font-weight:400}
+.mteams label:has(input:checked){border-color:var(--board);background:#EAF4EF}
+.mteams small{color:var(--sub)}.mteams .mall{border-style:dashed}
+.notice p{margin:0 0 10px;line-height:1.7;word-break:keep-all}.notice .nfight{font-weight:700;font-size:18px;color:var(--board)}
+.notice .nadd{margin:14px 0 0;padding:10px 12px;background:#FBF3E4;border-radius:8px;color:#5A3A08}
+.qbase.qteam{background:#E6F4EA;color:#2F7A3E;margin-left:6px}
+.faq.tadm{border-left-color:#2F9E44}
+.qto.off{opacity:.5;cursor:default}
+.qwt{color:#2F7A3E;font-weight:700;margin-left:4px}
+.qansb{margin-left:8px}
 .rqb{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.rqb .gdhint{flex:1;min-width:200px}
 .rqmh,.rqadm h2{font-size:18px;margin:6px 0 10px}.rqadm h2 small{font-size:13px;color:var(--sub);font-weight:400}
 .rqadm{border:2px dashed #EFD9B0;border-radius:12px;padding:12px 14px;margin:0 0 22px;background:#FFFCF5}
 .rqlist{display:flex;flex-direction:column;gap:10px}
 .rqc{border:1px solid var(--line);border-left:4px solid #D9B92E;border-radius:10px;padding:12px 14px;background:#fff;margin-bottom:10px}.rqc.done{border-left-color:#2F9E44}
-.rqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rqh small{color:var(--sub)}.rqh .btn{margin-left:auto}
+.rqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}.rqh small{color:var(--sub)}.rqh .btn{margin-left:auto}
 .rqq{margin:6px 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .rqa{background:#EEF8F0;border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}.rqal{font-weight:700;font-size:13px;color:#2F7A3E;margin-bottom:4px}.rqal small{font-weight:400;color:var(--sub)}
 .qwait{border:1px dashed #D9B92E;background:#FFFBEA;border-radius:10px;padding:12px 14px;margin:0 0 16px}.qwh{font-weight:700;font-size:14px;margin-bottom:6px}
@@ -945,6 +965,7 @@ body.editing .edonly{display:inline-flex!important}
   <button class="btn small hidden" id="editBtn" title="자료 편집">✏️<span class="tlb"> 편집</span></button>
   <button class="btn small gdbtn" id="gdBtn" title="스터디 · 로그인">☁️<span class="gdl">스터디</span><i></i></button>
   <button class="iconbtn hidden" id="fsBtn" title="전체화면" aria-label="전체화면">⛶</button>
+  <button class="iconbtn msgbtn" id="msgBtn" title="메시지 · 관리자에게 요청" aria-label="메시지">✉️<i></i></button>
   <button class="iconbtn" id="setBtn" title="백업">⚙️</button>
 </div></header>
 <main id="app"></main>
@@ -1297,7 +1318,8 @@ const ROUTES = {
   'intv/types': {title: '유형정리', sec: 'intv', parent: 'intv', render: renderTypes, edit: true},
   'sched': {title: '일정', render: renderSched},
   'qna': {title: 'Q&A', render: renderQna},
-  'req': {title: '관리자에게 요청', render: renderReq}
+  'msg': {title: '메시지', render: renderMsg},
+  'req': {title: '메시지', render: () => { msgTab = 'req'; renderMsg(); }}   // 예전 주소
 };
 function route() {
   // 초대 링크(#team=팀id.코드)로 열면: 로그인돼 있으면 바로 들어가고, 아니면 ☁️ 창에서 로그인한 뒤 들어감
@@ -1336,6 +1358,7 @@ function route() {
   $('#editBtn').classList.toggle('on', editing);
   document.title = key ? r.title + ' · 임용 준비' : '임용 준비';  scrollTo(0, 0);
   r.render();
+  reqFetch().then(msgBadge); msgBadge();   // ✉️ 빨간 숫자 (서버에서는 1분에 한 번만 받음)
 }
 /* ---------- 뒤로가기: 어디서 누르든(단추·휴대폰·브라우저) 바로 전 화면으로 ----------
    history.state.d = 이 앱 안에서 몇 번째 화면인지 (0이면 전 화면이 없음 → 한 단계 위로)
@@ -1408,11 +1431,27 @@ const TILES = [
 ];
 function renderHome() {
   app().innerHTML = `
-    <nav class="tiles" aria-label="임용 준비 메뉴">${TILES.map(t => `<a class="tile ${t.sec}" href="${t.href}"><span class="tic">${t.icon}</span><span class="tnm">${t.name}</span></a>`).join('')}</nav>
-    <a class="reqbar" href="#req" id="reqBar"><span class="rqi">📮</span><span class="rqt"><b>관리자에게 요청하기</b><small>바라는 점·고칠 점을 보내면, 관리자의 답은 보낸 사람만 볼 수 있어요</small></span><span class="rqn" id="reqBadge">${reqBadge()}</span></a>`;   // 구글 드라이브 안내는 맨 위 「☁️ 구글 드라이브」 단추로
-  reqFetch().then(() => { const b = $('#reqBadge'); if (b) b.innerHTML = reqBadge(); });
+    <nav class="tiles" aria-label="임용 준비 메뉴">${TILES.map(t => `<a class="tile ${t.sec}" href="${t.href}"><span class="tic">${t.icon}</span><span class="tnm">${t.name}</span></a>`).join('')}</nav>`;   // 관리자에게 요청은 위쪽 ✉️ 단추로
   hubHooks();
   gdShow();
+  if (!noticeShown) { noticeShown = true; setTimeout(showNotice, 250); }
+}
+/* ---------- 첫 화면 안내창: 2026-12-06까지만 뜸 ----------
+   「닫기」는 하루, 「일주일 동안 보지 않기」는 7일 동안 안 뜸 ('imysync:noticeHide' = 다시 뜰 수 있는 시각, 이 컴퓨터에만) */
+const NOTICE_END = new Date('2026-12-07T00:00:00+09:00').getTime();
+let noticeShown = false;
+function showNotice() {
+  const now = Date.now();
+  if (now >= NOTICE_END || now < (+localStorage.getItem('imysync:noticeHide') || 0) || $('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
+  const hide = days => { try { localStorage.setItem('imysync:noticeHide', String(Date.now() + days * 864e5)); } catch {} };
+  modal('📢 안내', `<div class="notice">
+      <p>임용고시 2차를 준비할 수 있는 앱입니다.</p>
+      <p>사용 방법이 궁금하시면 <b>톱니(⚙️) → 사용설명서</b>를 눌러서 사용법을 확인하시면 됩니다.</p>
+      <p class="nfight">2차 준비 파이팅!!</p>
+      <p class="nadd">📮 관리자에게 요청하기는 위쪽 <b>✉️(메시지 버튼)</b>을 누르면 됩니다.</p></div>`, [
+    {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
+    {label: '닫기', primary: true, onClick: () => hide(1)}
+  ]);
 }
 
 /* ---------- 스터디: 위쪽 ☁️ 단추 · 로그인 · 스터디 만들기/고르기/관리 창 ---------- */
@@ -1458,9 +1497,9 @@ const TB_KEEP = new Set(['tbl:scale']);   // 화면 확대 비율만 남김
 const gdHasLocalAll = async () => (await gdHasLocal()) || Object.keys(localStorage).some(k => /^tbl:/.test(k) && !TB_KEEP.has(k));
 async function gdWipeAll() {
   await gdWipeLocal();
-  Object.keys(localStorage).filter(k => (/^(tbl:|tblsync:)/.test(k) && !TB_KEEP.has(k)) || /^imysync:(qna|qnaMine|qnaInbox|asked|reqMine|reqAll|reqSeen|last|pend)$/.test(k)).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => (/^(tbl:|tblsync:)/.test(k) && !TB_KEEP.has(k)) || /^imysync:(qna|qnaMine|qnaInbox|qnaTeam|asked|reqMine|reqAll|reqSeen|msgMine|msgAll|msgSeen|last|pend)$/.test(k)).forEach(k => localStorage.removeItem(k));
   try { indexedDB.deleteDatabase('textbook-learner'); } catch {}   // 교과서 분석 PDF·그림·메모장
-  qnaLoaded = 0; reqLoaded = 0;
+  qnaLoaded = 0; reqLoaded = 0; msgTeams = null; msgBadge();
 }
 // 이 컴퓨터의 기록이 누구 것인지 ('imysync:owner' = 이메일). 다른 계정이면 지우고, 표시가 없던 예전 기록이면 물어봄
 async function gdCheckOwner() {
@@ -2281,6 +2320,8 @@ const SHEET_TPLS = [{
     </div>`,
   // 노란 칸을 누르면 문제지의 빈 곳(at: r 오른쪽 / d 아래)에 짧은 안내
   regions: [
+    {id: 'people', sheet: 0, label: '대상 20명', lab: 'b', rect: [.156, .69, .248, .753], at: 'd',
+      head: '몇 명씩 몇 모둠인지 이야기하기'},
     {id: 'time', sheet: 0, label: '수업 시간 100분', rect: [.135, .627, .375, .647], at: 'r',
       head: '블록타임제 언급하기', items: ['도입 때 "블록타임제 수업"이라고 말하기', '또는 수업 중간에 잠깐 쉬었다가 가기']},
     {id: 'equip', sheet: 0, label: '교육기자재', lab: 'b', rect: [.433, .69, .772, .753], at: 'd',
@@ -2338,6 +2379,17 @@ function openBoard(t) {
   $('#ovRoot').appendChild(ov);
 
   const note = $('.bnote', ov), tips = t.boardTips || {};
+  // 칠판 크기에 맞춰 글씨 크기 맞추기: 판서가 칠판 아래로 넘치면 넘치지 않을 때까지 조금씩 줄임 (맨 아래 [마무리]가 잘리지 않게)
+  const lay = $('.mblayer', ov);
+  if (lay) {
+    const fit = () => {
+      lay.style.fontSize = '';
+      let f = parseFloat(getComputedStyle(lay).fontSize), n = 0;
+      while (lay.scrollHeight > lay.clientHeight + 1 && n++ < 40) { f *= .96; lay.style.fontSize = f + 'px'; }
+    };
+    new ResizeObserver(fit).observe(lay);
+    document.fonts?.ready.then(fit);
+  }
   const SPOTS = '.mblayer .hot, .bdtray .spot';
   // 안내가 없는 자리는 눌러도 볼 게 없으니 빨간 밑줄을 빼고 그냥 판서로 둠
   $$(SPOTS, ov).forEach(h => { if (!tips[h.dataset.n]) h.classList.remove('hot', 'spot'); });
@@ -2653,42 +2705,49 @@ let qnaLoaded = 0;
 // 관리자에게 물은 질문: 내 것(답 기다리는 중)은 'imysync:qnaMine', 관리자의 질문함은 'imysync:qnaInbox', 내가 물은 질문 id는 'imysync:asked'
 const lsJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const qnaMine = () => lsJ('imysync:qnaMine', []), qnaInbox = () => lsJ('imysync:qnaInbox', []), qnaAsked = () => new Set(lsJ('imysync:asked', []));
+// 관리자가 우리 스터디에만 답한 질문 ('imysync:qnaTeam' = {team, list}, 지금 스터디 것만 보임)
+const qnaTeamList = () => { const v = lsJ('imysync:qnaTeam', null); return v && v.team === GD.team ? v.list || [] : []; };
 async function qnaFetch(force = false) {
   if (!gdReady() || (!force && Date.now() - qnaLoaded < 60000)) return;
   qnaLoaded = Date.now();
   try {
     const keep = (k, v) => { const was = localStorage.getItem(k) || '[]', now = JSON.stringify(v); localStorage.setItem(k, now); return was !== now; };
-    const [list, mine, inbox] = await Promise.all([apiJ('/qna', undefined, 'GET'), apiJ('/qna/mine', undefined, 'GET').catch(() => null), isAdmin() ? apiJ('/qna/inbox', undefined, 'GET').catch(() => null) : null]);
+    const tm = GD.team;
+    const [list, mine, inbox, tq] = await Promise.all([apiJ('/qna', undefined, 'GET'), apiJ('/qna/mine', undefined, 'GET').catch(() => null), isAdmin() ? apiJ('/qna/inbox', undefined, 'GET').catch(() => null) : null,
+      tm ? apiJ('/t/' + tm + '/qna', undefined, 'GET').catch(() => null) : null]);
     let ch = keep('imysync:qna', list);
+    if (tq) ch = keep('imysync:qnaTeam', {team: tm, list: tq}) || ch;
     if (mine) ch = keep('imysync:qnaMine', mine) || ch;
     if (inbox) ch = keep('imysync:qnaInbox', inbox) || ch;
     if (ch && location.hash === '#qna' && !$('#modalRoot').innerHTML) renderQna();
   } catch (e) { qnaLoaded = 0; console.warn(e); }
 }
-async function qnaAsk(text) {
+// team이 있으면 관리자의 답이 그 스터디원에게만 보임
+async function qnaAsk(text, team = '') {
   const id = uid();
   try {
-    await apiJ('/qna/ask', {id, q: text});
+    await apiJ('/qna/ask', {id, q: text, ...(team ? {team} : {})});
     localStorage.setItem('imysync:asked', JSON.stringify([...qnaAsked(), id]));
-    localStorage.setItem('imysync:qnaMine', JSON.stringify([...qnaMine(), {id, q: text, at: Date.now()}]));
-    toast('관리자에게 보냈어요. 답이 달리면 모든 사람에게 (이름 없이) 보여요.'); renderQna(); qnaFetch(true); return true;
+    localStorage.setItem('imysync:qnaMine', JSON.stringify([...qnaMine(), {id, q: text, at: Date.now(), team}]));
+    toast(team ? '관리자에게 보냈어요. 답이 달리면 우리 스터디원에게만 보여요.' : '관리자에게 보냈어요. 답이 달리면 모든 사람에게 (이름 없이) 보여요.'); renderQna(); qnaFetch(true); return true;
   } catch (e) { toast(e.message); return false; }
 }
 // 관리자: 받은 질문에 답하기 → 공통 Q&A로
 function openQnaInbox() {
   const L = qnaInbox().sort((a, b) => a.at - b.at);
-  const box = modal('📥 받은 질문', L.length ? `<p class="gdhint">답을 쓰고 「답변하고 공개」를 누르면 📌 공통 Q&A로 옮겨져 모든 사람에게 보여요. 묻는 사람 이름은 관리자에게만 보이고, 공개할 때는 빠져요.</p>
-    ${L.map(x => `<div class="inq" data-id="${x.id}"><div class="inqh"><b>${esc(x.name || '이름 없음')}</b> <small>${esc(x.by)} · ${dtstr(x.at)}</small></div>
+  const box = modal('📥 받은 질문', L.length ? `<p class="gdhint">답을 쓰고 「답변하고 공개」를 누르면 📌 공통 Q&A로 옮겨져 모든 사람에게 보여요. 👥 표시가 있는 질문은 그 스터디원에게만 보여요. 묻는 사람 이름은 관리자에게만 보이고, 공개할 때는 빠져요.</p>
+    ${L.map(x => `<div class="inq" data-id="${x.id}"><div class="inqh"><b>${esc(x.name || '이름 없음')}</b> <small>${esc(x.by)} · ${dtstr(x.at)}</small>${x.team ? ` <span class="qbase qteam">👥 ${esc(x.teamName || '스터디')}에만 공개</span>` : ''}</div>
       <div class="fl"><label>질문 (다듬어서 공개할 수 있어요)</label><textarea rows="2" data-f="q">${esc(x.q)}</textarea></div>
       <div class="fl"><label>답변</label><textarea rows="4" data-f="a" placeholder="답변을 써 주세요"></textarea></div>
-      <div class="inqb"><button class="btn small danger" data-i="del">지우기</button><button class="btn small primary" data-i="ans">답변하고 공개</button></div></div>`).join('')}`
+      <div class="inqb"><button class="btn small danger" data-i="del">지우기</button><button class="btn small primary" data-i="ans">${x.team ? '답변하고 스터디에 공개' : '답변하고 공개'}</button></div></div>`).join('')}`
     : '<div class="empty"><span class="ic">📭</span>받은 질문이 없어요.</div>', [{label: '닫기', primary: true}]);
   box.classList.add('gdbox');
   $$('.inq', box).forEach(el => {
     const id = el.dataset.id, run = async (f, b) => { b.disabled = true; try { await f(); } catch (e) { toast(e.message); } finally { b.disabled = false; } };
     $('[data-i=ans]', el).onclick = e => run(async () => {
       const a = $('[data-f=a]', el).value.trim(), q = $('[data-f=q]', el).value.trim(); if (!a) return toast('답변을 써 주세요.');
-      await apiJ('/qna/answer', {id, q, a}); toast('공개했어요. 모든 사람에게 보여요.');
+      const tm = L.find(x => x.id === id)?.team;
+      await apiJ('/qna/answer', {id, q, a}); toast(tm ? '답했어요. 그 스터디원에게만 보여요.' : '공개했어요. 모든 사람에게 보여요.');
       qnaLoaded = 0; await qnaFetch(true); closeModal(); renderQna(); if (qnaInbox().length) openQnaInbox();
     }, e.target);
     $('[data-i=del]', el).onclick = e => { if (confirm('이 질문을 답하지 않고 지울까요?')) run(async () => { await api('/qna/inbox/' + id, {method: 'DELETE'}); await qnaFetch(true); closeModal(); renderQna(); openQnaInbox(); }, e.target); };
@@ -2699,97 +2758,176 @@ async function qnaSaveCommon(list) {
   catch (e) { toast(e.message); return false; }
 }
 /* =========================================================
-   관리자에게 요청: 보낸 요청과 관리자 답은 보낸 사람·관리자만 봄 (서버 admin/requests.json)
-   이 기기에는 'imysync:reqMine'(내 요청) · 'imysync:reqAll'(관리자: 모든 요청) · 'imysync:reqSeen'(읽은 답) — 스터디와 맞추지 않음
+   메시지 (위쪽 ✉️): 관리자가 팀장에게 보낸 메시지 + 관리자에게 요청
+   · 요청과 관리자 답은 보낸 사람·관리자만 봄 (서버 admin/requests.json)
+   · 메시지는 받은 팀장·관리자만 봄 (서버 admin/messages.json)
+   이 기기에는 'imysync:reqMine'(내 요청) · 'reqAll'(관리자: 모든 요청) · 'reqSeen'(읽은 답),
+   'imysync:msgMine'(받은 메시지) · 'msgAll'(관리자: 보낸 메시지) · 'msgSeen'(읽은 메시지) — 스터디와 맞추지 않음
    ========================================================= */
-let reqLoaded = 0;
+let reqLoaded = 0, msgTab = '', msgTeams = null, reqFilter = 'open';
 const reqMine = () => lsJ('imysync:reqMine', []), reqAll = () => lsJ('imysync:reqAll', []), reqSeen = () => lsJ('imysync:reqSeen', {});
+const msgMine = () => lsJ('imysync:msgMine', []), msgAll = () => lsJ('imysync:msgAll', []), msgSeen = () => new Set(lsJ('imysync:msgSeen', []));
 const reqNewN = () => { const s = reqSeen(); return reqMine().filter(x => x.reply && s[x.id] !== x.repliedAt).length; };
 const reqOpenN = () => reqAll().filter(x => !x.reply).length;
-function reqBadge() {
-  if (!gdReady()) return '';
-  if (isAdmin() && reqOpenN()) return `<b class="new">받은 요청 ${reqOpenN()}</b>`;
-  const n = reqNewN(); return n ? `<b class="new">새 답변 ${n}</b>` : '';
+const msgNewN = () => { const s = msgSeen(); return msgMine().filter(x => !s.has(x.id)).length; };
+// ✉️ 단추의 빨간 숫자: 새 메시지 + 새 답변 (관리자는 답을 기다리는 요청도)
+function msgBadge() {
+  const b = $('#msgBtn i'); if (!b) return;
+  const n = gdReady() ? msgNewN() + reqNewN() + (isAdmin() ? reqOpenN() : 0) : 0;
+  b.textContent = n > 99 ? '99+' : n || ''; b.classList.toggle('on', !!n);
 }
 async function reqFetch(force = false) {
-  if (!gdReady() || (!force && Date.now() - reqLoaded < 60000)) return;
+  if (!gdReady() || GD_ONFILE || (!force && Date.now() - reqLoaded < 60000)) return;
   reqLoaded = Date.now();
   try {
-    const [mine, all] = await Promise.all([apiJ('/req/mine', undefined, 'GET'), isAdmin() ? apiJ('/req/all', undefined, 'GET').catch(() => null) : null]);
+    const adm = isAdmin(), opt = p => apiJ(p, undefined, 'GET').catch(() => null);
+    const [mine, all, mm, ma] = await Promise.all([apiJ('/req/mine', undefined, 'GET'), adm ? opt('/req/all') : null, opt('/msg/mine'), adm ? opt('/msg/all') : null]);
     localStorage.setItem('imysync:reqMine', JSON.stringify(mine));
     if (all) localStorage.setItem('imysync:reqAll', JSON.stringify(all));
+    if (mm) localStorage.setItem('imysync:msgMine', JSON.stringify(mm));
+    if (ma) localStorage.setItem('imysync:msgAll', JSON.stringify(ma));
   } catch (e) { reqLoaded = 0; console.warn(e); }
+  msgBadge();
 }
-function renderReq() {
-  const go = () => { if (location.hash === '#req' && !$('#modalRoot').innerHTML && !document.activeElement?.closest?.('.rqform, .rqadm')) renderReq(); };
+const msgEmpty = (ic, t) => `<div class="empty"><span class="ic">${ic}</span>${t}</div>`;
+function msgTeamsHtml() {
+  if (!msgTeams) return '<span class="gdhint">스터디 목록을 받는 중…</span>';
+  if (!msgTeams.length) return '<span class="gdhint">아직 만들어진 스터디가 없어요.</span>';
+  return `<label class="mall"><input type="checkbox" value="all"> <b>모든 팀장</b></label>` + msgTeams.map(t => {
+    const ld = (t.people || []).find(p => p.leader);
+    return `<label><input type="checkbox" value="${esc(t.id)}"> <b>${esc(t.name)}</b> <small>팀장 ${esc(ld?.name || t.leader.split('@')[0])}</small></label>`;
+  }).join('');
+}
+function renderMsg() {
+  const go = () => { if (/^#(msg|req)$/.test(location.hash) && !$('#modalRoot').innerHTML && !document.activeElement?.closest?.('.msgpage textarea')) renderMsg(); };
   // 로그인했을 때만, 1분에 한 번만 서버에서 받아 다시 그림 (그리기 → 받기 → 그리기가 끝없이 돌지 않게)
   if (gdReady() && Date.now() - reqLoaded > 60000) reqFetch().then(() => { if (reqLoaded) go(); });
   if (!gdReady()) {
-    app().innerHTML = `<div class="lhead"><h1 class="h1">관리자에게 요청</h1></div>
-      <div class="empty"><span class="ic">📮</span>요청을 보내려면 먼저 위쪽 <b>☁️</b>에서 구글로 로그인해 주세요.<br><small>관리자의 답은 보낸 사람만 볼 수 있어요.</small></div>`;
+    app().innerHTML = `<div class="lhead"><h1 class="h1">메시지</h1></div>
+      ${msgEmpty('✉️', '메시지를 보거나 관리자에게 요청을 보내려면 먼저 위쪽 <b>☁️</b>에서 구글로 로그인해 주세요.')}`;
     return;
   }
-  const adm = isAdmin(), mine = reqMine().slice().sort((a, b) => b.at - a.at), seen = reqSeen();
-  const card = x => `<div class="rqc ${x.reply ? 'done' : ''}" data-id="${x.id}">
-      <div class="rqh"><span class="rqs">${x.reply ? (seen[x.id] !== x.repliedAt ? '💬 새 답변' : '💬 답변') : '⏳ 답을 기다리는 중'}</span><small>${dtstr(x.at)}</small><button class="btn small ghost" data-r="del">지우기</button></div>
-      <div class="rqq">${esc(x.text)}</div>
-      ${x.reply ? `<div class="rqa"><div class="rqal">관리자 답변 <small>${dtstr(x.repliedAt)}</small></div>${esc(x.reply)}</div>` : ''}
-    </div>`;
-  let admHtml = '';
-  if (adm) {
-    const all = reqAll().slice().sort((a, b) => (!!a.reply - !!b.reply) || b.at - a.at);
-    admHtml = `<section class="rqadm"><h2>📥 받은 요청 <small>${reqOpenN()}개 답 기다림 · 모두 ${all.length}개</small></h2>
-      ${all.length ? all.map(x => `<div class="rqc ${x.reply ? 'done' : ''}" data-aid="${x.id}">
-        <div class="rqh"><b>${esc(x.name || '이름 없음')}</b> <small>${esc(x.by)} · ${dtstr(x.at)}</small><button class="btn small ghost danger" data-a="del">지우기</button></div>
+  const adm = isAdmin(), seen = reqSeen(), mSeen = msgSeen();
+  const tabs = [{id: 'inbox', name: '📬 받은 메시지', n: msgNewN()}, {id: 'req', name: '📮 관리자에게 요청', n: reqNewN()},
+    ...(adm ? [{id: 'send', name: '✉️ 팀장에게 보내기', n: 0}, {id: 'admreq', name: '📥 받은 요청', n: reqOpenN()}] : [])];
+  if (!tabs.some(x => x.id === msgTab)) msgTab = msgNewN() ? 'inbox' : reqNewN() ? 'req' : adm && reqOpenN() ? 'admreq' : 'inbox';
+  let body = '';
+  if (msgTab === 'inbox') {
+    const L = msgMine().slice().sort((a, b) => b.at - a.at);
+    body = `<p class="mshint">관리자가 스터디 팀장에게 보낸 메시지가 여기에 와요.</p>
+      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc msg">
+        <div class="rqh">${mSeen.has(x.id) ? '' : '<span class="pill new">새 메시지</span>'}<b>관리자</b><small>${dtstr(x.at)}</small></div>
+        <div class="rqq">${esc(x.text)}</div></div>`).join('')}</div>` : msgEmpty('📭', '받은 메시지가 없어요.')}`;
+  }
+  if (msgTab === 'req') {
+    const L = reqMine().slice().sort((a, b) => b.at - a.at);
+    body = `<section class="rqform"><div class="fl"><label for="rqText">바라는 점 · 고칠 점</label><textarea id="rqText" rows="4" placeholder="예: 면접 연습에 타이머를 넣어 주세요. / 자료실에 ○○ 자료가 있으면 좋겠어요."></textarea></div>
+        <div class="rqb"><span class="gdhint">🔒 관리자의 답은 <b>보낸 사람만</b> 볼 수 있어요. 스터디원에게도 보이지 않아요.</span><button class="btn primary" id="rqSend">📮 보내기</button></div></section>
+      <h2 class="rqmh">내가 보낸 요청 <small>${L.length}개</small></h2>
+      ${L.length ? `<div class="rqlist">${L.map(x => {
+        const nw = x.reply && seen[x.id] !== x.repliedAt;
+        return `<div class="rqc ${x.reply ? 'done' : ''}" data-id="${x.id}">
+          <div class="rqh"><span class="pill ${x.reply ? (nw ? 'new' : 'ok') : 'wait'}">${x.reply ? (nw ? '💬 새 답변' : '💬 답변 완료') : '⏳ 답을 기다리는 중'}</span><small>${dtstr(x.at)}에 보냄</small><button class="btn small ghost" data-r="del">지우기</button></div>
+          <div class="rqq">${esc(x.text)}</div>
+          ${x.reply ? `<div class="rqa"><div class="rqal">관리자 답변 <small>${dtstr(x.repliedAt)}</small></div>${esc(x.reply)}</div>` : ''}</div>`;
+      }).join('')}</div>` : msgEmpty('📮', '아직 보낸 요청이 없어요.')}`;
+  }
+  if (msgTab === 'send') {
+    const L = msgAll().slice().sort((a, b) => b.at - a.at);
+    body = `<section class="rqform"><div class="fl"><label>받을 스터디 팀장</label><div class="mteams" id="mTeams">${msgTeamsHtml()}</div></div>
+        <div class="fl"><label for="mText">메시지</label><textarea id="mText" rows="4" placeholder="예: 이번 주 금요일에 자료실에 새 기출 자료를 올렸어요. 스터디원들에게 알려 주세요."></textarea></div>
+        <div class="rqb"><span class="gdhint">고른 스터디의 <b>팀장만</b> 볼 수 있어요.</span><button class="btn primary" id="mSend">✉️ 보내기</button></div></section>
+      <h2 class="rqmh">보낸 메시지 <small>${L.length}개</small></h2>
+      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc msg" data-mid="${x.id}">
+        <div class="rqh"><small>${dtstr(x.at)}</small><button class="btn small ghost danger" data-m="del">지우기</button></div>
+        <div class="rqq">${esc(x.text)}</div>
+        <div class="rqto">받는 사람: ${x.to.map(r => `${esc(r.name || r.email.split('@')[0])} <small>(${esc(r.team)})</small>`).join(', ')}</div></div>`).join('')}</div>` : msgEmpty('📭', '아직 보낸 메시지가 없어요.')}`;
+  }
+  if (msgTab === 'admreq') {
+    const all = reqAll(), open = all.filter(x => !x.reply).sort((a, b) => a.at - b.at), done = all.filter(x => x.reply).sort((a, b) => b.repliedAt - a.repliedAt);
+    const L = reqFilter === 'open' ? open : done;
+    body = `<div class="rqfil"><button class="btn small ${reqFilter === 'open' ? 'primary' : ''}" data-f="open">⏳ 답 기다림 ${open.length}</button><button class="btn small ${reqFilter === 'done' ? 'primary' : ''}" data-f="done">💬 답한 것 ${done.length}</button></div>
+      ${L.length ? `<div class="rqlist">${L.map(x => `<div class="rqc ${x.reply ? 'done' : ''}" data-aid="${x.id}">
+        <div class="rqh"><b>${esc(x.name || '이름 없음')}</b><small>${esc(x.by)} · ${dtstr(x.at)}</small><button class="btn small ghost danger" data-a="del">지우기</button></div>
         <div class="rqq">${esc(x.text)}</div>
         <div class="fl"><label>답변 ${x.reply ? `<small>(${dtstr(x.repliedAt)}에 보냄 · 고쳐서 다시 보낼 수 있어요)</small>` : '<small>(보낸 사람만 봐요)</small>'}</label><textarea rows="3" data-a="txt">${esc(x.reply || '')}</textarea></div>
-        <div class="rqb"><button class="btn small primary" data-a="send">${x.reply ? '답변 고치기' : '답변 보내기'}</button></div></div>`).join('') : '<div class="empty"><span class="ic">📭</span>받은 요청이 없어요.</div>'}</section>`;
+        <div class="rqb"><button class="btn small primary" data-a="send">${x.reply ? '답변 고치기' : '답변 보내기'}</button></div></div>`).join('')}</div>`
+        : msgEmpty('📭', reqFilter === 'open' ? '답을 기다리는 요청이 없어요.' : '아직 답한 요청이 없어요.')}`;
   }
-  app().innerHTML = `<div class="lhead"><h1 class="h1">관리자에게 요청</h1></div>
-    ${admHtml}
-    <section class="rqform"><div class="fl"><label for="rqText">요청 내용</label><textarea id="rqText" rows="4" placeholder="예: 면접 연습에 타이머를 넣어 주세요. / 자료실에 ○○ 자료가 있으면 좋겠어요."></textarea></div>
-      <div class="rqb"><span class="gdhint">관리자의 답은 <b>보낸 사람만</b> 볼 수 있어요. 스터디원에게도 보이지 않아요.</span><button class="btn primary" id="rqSend">📮 보내기</button></div></section>
-    <h2 class="rqmh">내가 보낸 요청</h2>
-    ${mine.length ? `<div class="rqlist">${mine.map(card).join('')}</div>` : '<div class="empty"><span class="ic">📮</span>아직 보낸 요청이 없어요.</div>'}`;
-  // 답을 봤으니 읽음으로
-  const s2 = {...seen}; mine.forEach(x => { if (x.reply) s2[x.id] = x.repliedAt; }); localStorage.setItem('imysync:reqSeen', JSON.stringify(s2));
+  app().innerHTML = `<div class="msgpage"><div class="lhead"><h1 class="h1">메시지</h1></div>
+    <div class="mtabs" role="tablist">${tabs.map(t => `<button class="mtab ${t.id === msgTab ? 'on' : ''}" role="tab" aria-selected="${t.id === msgTab}" data-tab="${t.id}">${t.name}${t.n ? ` <b>${t.n}</b>` : ''}</button>`).join('')}</div>
+    ${body}</div>`;
+  $$('.mtab').forEach(b => b.onclick = () => { msgTab = b.dataset.tab; renderMsg(); });
+  // 본 것은 읽음으로
+  if (msgTab === 'inbox') localStorage.setItem('imysync:msgSeen', JSON.stringify(msgMine().map(x => x.id)));
+  if (msgTab === 'req') { const s2 = {...seen}; reqMine().forEach(x => { if (x.reply) s2[x.id] = x.repliedAt; }); localStorage.setItem('imysync:reqSeen', JSON.stringify(s2)); }
+  msgBadge();
   const run = async (b, f) => { b.disabled = true; try { await f(); } catch (e) { toast(e.message); } finally { b.disabled = false; } };
-  $('#rqSend').onclick = e => run(e.currentTarget, async () => {
+  if ($('#rqSend')) $('#rqSend').onclick = e => run(e.currentTarget, async () => {
     const text = $('#rqText').value.trim(); if (!text) return toast('요청 내용을 써 주세요.');
     const id = uid(); await apiJ('/req/mine', {id, text});
     localStorage.setItem('imysync:reqMine', JSON.stringify([...reqMine(), {id, text, at: Date.now(), reply: '', repliedAt: 0}]));
-    toast('관리자에게 보냈어요. 답이 오면 첫 화면에 「새 답변」으로 알려 드려요.'); $('#rqText').value = '';
-    await reqFetch(true); renderReq();
+    toast('관리자에게 보냈어요. 답이 오면 위쪽 ✉️에 숫자로 알려 드려요.'); $('#rqText').value = '';
+    await reqFetch(true); renderMsg();
   });
   $$('.rqlist [data-r=del]').forEach(b => b.onclick = () => {
     const id = b.closest('.rqc').dataset.id; if (!confirm('이 요청을 지울까요? 관리자 쪽에서도 사라져요.')) return;
-    run(b, async () => { await api('/req/mine/' + id, {method: 'DELETE'}); localStorage.setItem('imysync:reqMine', JSON.stringify(reqMine().filter(x => x.id !== id))); await reqFetch(true); renderReq(); });
+    run(b, async () => { await api('/req/mine/' + id, {method: 'DELETE'}); localStorage.setItem('imysync:reqMine', JSON.stringify(reqMine().filter(x => x.id !== id))); await reqFetch(true); renderMsg(); });
   });
-  $$('.rqadm [data-aid]').forEach(el => {
+  $$('.rqfil [data-f]').forEach(b => b.onclick = () => { reqFilter = b.dataset.f; renderMsg(); });
+  $$('.rqlist [data-aid]').forEach(el => {
     const id = el.dataset.aid;
     $('[data-a=send]', el).onclick = e => run(e.currentTarget, async () => {
       const reply = $('[data-a=txt]', el).value.trim(); if (!reply) return toast('답을 써 주세요.');
-      await apiJ('/req/reply', {id, reply}); toast('답을 보냈어요. 보낸 사람만 볼 수 있어요.'); await reqFetch(true); renderReq();
+      await apiJ('/req/reply', {id, reply}); toast('답을 보냈어요. 보낸 사람만 볼 수 있어요.'); await reqFetch(true); renderMsg();
     });
-    $('[data-a=del]', el).onclick = e => { if (confirm('이 요청을 지울까요? 보낸 사람 쪽에서도 사라져요.')) run(e.currentTarget, async () => { await api('/req/all/' + id, {method: 'DELETE'}); await reqFetch(true); renderReq(); }); };
+    $('[data-a=del]', el).onclick = e => { if (confirm('이 요청을 지울까요? 보낸 사람 쪽에서도 사라져요.')) run(e.currentTarget, async () => { await api('/req/all/' + id, {method: 'DELETE'}); await reqFetch(true); renderMsg(); }); };
   });
+  if (msgTab === 'send') {
+    const box = $('#mTeams');
+    const bind = () => {
+      const all = $('input[value=all]', box);
+      if (all) all.onchange = () => $$('input', box).forEach(i => { i.checked = all.checked; });
+      $$('input:not([value=all])', box).forEach(i => i.onchange = () => { if (all) all.checked = $$('input:not([value=all])', box).every(x => x.checked); });
+    };
+    if (!msgTeams) apiJ('/admin/teams', undefined, 'GET').then(r => { msgTeams = r.teams || []; if (document.contains(box)) { box.innerHTML = msgTeamsHtml(); bind(); } }).catch(e => toast(e.message));
+    else bind();
+    $('#mSend').onclick = e => run(e.currentTarget, async () => {
+      const text = $('#mText').value.trim(), all = $('input[value=all]', box)?.checked;
+      const teams = all ? 'all' : $$('input:checked', box).map(i => i.value);
+      if (!all && !teams.length) return toast('받을 스터디를 골라 주세요.');
+      if (!text) return toast('메시지를 써 주세요.');
+      const m = await apiJ('/msg/send', {teams, text});
+      toast(`팀장 ${m.to.length}명에게 보냈어요.`); $('#mText').value = '';
+      await reqFetch(true); renderMsg();
+    });
+    $$('.rqlist [data-m=del]').forEach(b => b.onclick = () => {
+      const id = b.closest('[data-mid]').dataset.mid; if (!confirm('이 메시지를 지울까요? 받은 팀장 쪽에서도 사라져요.')) return;
+      run(b, async () => { await api('/msg/all/' + id, {method: 'DELETE'}); await reqFetch(true); renderMsg(); });
+    });
+  }
 }
 
 function renderQna() {
   qnaFetch();
   const list = D.qna, open = new Set($$('.faq.open').map(x => x.dataset.id)), common = qnaCommon(), adm = isAdmin(), asked = qnaAsked();
   // 이미 공통에 들어간 질문(같은 질문 글)은 우리 스터디 목록에서 겹쳐 보이지 않게
-  const inBase = new Set([...QNA_BUILTIN, ...common].map(x => x.q.trim()));
+  const tlist = qnaTeamList();
+  const inBase = new Set([...QNA_BUILTIN, ...common, ...tlist].map(x => x.q.trim()));
   const mine = list.filter(q => !inBase.has(q.q.trim()));
-  const item = (q, base, canEdit) => `<div class="faq ${open.has(q.id) ? 'open' : ''}${base ? ' base' : ''}" data-id="${q.id}" data-kind="${base ? (canEdit ? 'common' : 'builtin') : 'mine'}">
-      <button class="qq" aria-expanded="${open.has(q.id)}"><span class="qm">Q</span><span class="qt">${esc(q.q)}</span>${base && asked.has(q.id) ? '<span class="qbase qmine">🙋 내 질문</span>' : ''}${base ? '<span class="qbase">📌 공통</span>' : ''}</button>
-      <div class="qa"><span class="am">A</span><div class="at">${q.a ? esc(q.a) : '<span style="color:var(--sub)">아직 답변이 없어요.</span>'}</div></div>
-      ${base && !canEdit ? '' : `<div class="qed"><button class="btn small" data-q="edit">편집</button><button class="btn small danger" data-q="del">삭제</button>${!base && adm ? '<button class="btn small" data-q="pub" title="모든 사용자에게 보이는 공통 Q&A로 올려요">📌 공통으로</button>' : ''}</div>`}
+  // kind: builtin(앱에 넣어 둔 것) · common(📌 공통) · tadm(관리자가 우리 스터디에만 답한 것) · mine(우리 스터디끼리)
+  const item = (q, kind) => {
+    const base = kind !== 'mine', canEdit = kind === 'mine' || (kind === 'common' && adm);
+    return `<div class="faq ${open.has(q.id) ? 'open' : ''}${base ? ' base' : ''}${kind === 'tadm' ? ' tadm' : ''}" data-id="${q.id}" data-kind="${canEdit ? kind : 'builtin'}">
+      <button class="qq" aria-expanded="${open.has(q.id)}"><span class="qm">Q</span><span class="qt">${esc(q.q)}</span>${base && asked.has(q.id) ? '<span class="qbase qmine">🙋 내 질문</span>' : ''}${kind === 'tadm' ? '<span class="qbase qteam">👥 관리자 답 · 우리 스터디</span>' : base ? '<span class="qbase">📌 공통</span>' : ''}</button>
+      <div class="qa"><span class="am">A</span><div class="at">${q.a ? esc(q.a) : `<span style="color:var(--sub)">아직 답변이 없어요.</span>${kind === 'mine' ? ' <button class="btn small primary qansb" data-q="ans">✍️ 답 달기</button>' : ''}`}</div></div>
+      ${canEdit ? `<div class="qed"><button class="btn small" data-q="edit">편집</button><button class="btn small danger" data-q="del">삭제</button>${kind === 'mine' && adm ? '<button class="btn small" data-q="pub" title="모든 사용자에게 보이는 공통 Q&A로 올려요">📌 공통으로</button>' : ''}</div>` : ''}
     </div>`;
-  const all = [...QNA_BUILTIN.map((q, i) => item({...q, id: 'base' + i}, true, false)), ...common.map(q => item(q, true, adm)), ...mine.map(q => item(q, false))];
+  };
+  const all = [...QNA_BUILTIN.map((q, i) => item({...q, id: 'base' + i}, 'builtin')), ...common.map(q => item(q, 'common')), ...tlist.map(q => item(q, 'tadm')), ...mine.map(q => item(q, 'mine'))];
   const wait = gdReady() ? qnaMine() : [], inN = adm ? qnaInbox().length : 0;
-  const waitHtml = wait.length ? `<div class="qwait"><div class="qwh">⏳ 관리자 답변을 기다리는 내 질문</div>${wait.map(x => `<div class="qwi" data-id="${x.id}"><span>${esc(x.q)}</span><button class="btn small ghost" data-w="del" title="질문 거두기">거두기</button></div>`).join('')}</div>` : '';
-  app().innerHTML = `<div class="lhead"><h1 class="h1">Q&amp;A</h1>${adm ? `<button class="btn${inN ? ' primary' : ''}" id="inbox">📥 받은 질문${inN ? ` <b>${inN}</b>` : ''}</button><button class="btn" id="addC">📌 공통 질문 추가</button>` : ''}<button class="btn primary" id="addQ">＋ 질문하기</button></div>
+  const waitHtml = wait.length ? `<div class="qwait"><div class="qwh">⏳ 관리자 답변을 기다리는 내 질문</div>${wait.map(x => `<div class="qwi" data-id="${x.id}"><span>${esc(x.q)}${x.team ? ' <small class="qwt">👥 우리 스터디에만 공개</small>' : ''}</span><button class="btn small ghost" data-w="del" title="질문 거두기">거두기</button></div>`).join('')}</div>` : '';
+  app().innerHTML = `<div class="lhead"><h1 class="h1">Q&amp;A</h1>${adm ? `<button class="btn${inN ? ' primary' : ''}" id="inbox">📥 받은 질문${inN ? ` <b>${inN}</b>` : ''}</button>` : ''}<button class="btn primary" id="addQ">＋ 질문하기</button></div>
     ${waitHtml}
     ${all.length ? `<div class="qna">${all.join('')}</div>` : `<div class="empty"><span class="ic">💬</span>아직 질문이 없어요.</div>`}`;
   $('#addQ').onclick = () => askQ();
@@ -2798,7 +2936,6 @@ function renderQna() {
     const id = b.closest('.qwi').dataset.id; if (!confirm('이 질문을 거둘까요? 관리자에게서도 지워져요.')) return;
     try { await api('/qna/mine/' + id, {method: 'DELETE'}); localStorage.setItem('imysync:qnaMine', JSON.stringify(qnaMine().filter(x => x.id !== id))); renderQna(); } catch (e) { toast(e.message); }
   });
-  if ($('#addC')) $('#addC').onclick = () => editQ(null, true);
   $$('.faq').forEach(el => {
     const id = el.dataset.id, kind = el.dataset.kind;
     $('.qq', el).onclick = () => { const o = el.classList.toggle('open'); $('.qq', el).setAttribute('aria-expanded', o); };
@@ -2809,28 +2946,36 @@ function renderQna() {
       return;
     }
     $('[data-q=edit]', el).onclick = () => editQ(D.qna.find(x => x.id === id));
+    const ab = $('[data-q=ans]', el); if (ab) ab.onclick = () => editQ(D.qna.find(x => x.id === id), false, true);
     $('[data-q=del]', el).onclick = () => { if (confirm('이 질문을 지울까요?')) { D.qna = D.qna.filter(x => x.id !== id); renderQna(); } };
     const pub = $('[data-q=pub]', el);
     if (pub) pub.onclick = () => { const q = D.qna.find(x => x.id === id); if (q && confirm('이 질문을 모든 사용자에게 보이는 공통 Q&A로 올릴까요?')) qnaSaveCommon([...qnaCommon(), {id: uid(), q: q.q, a: q.a}]); };
   });
 }
 function askQ() {
-  const can = gdReady(), team = !!GD.team;
+  const can = gdReady(), team = GD.team;
   if (!can) return editQ(null);   // 로그인 안 했으면 이 기기(스터디) 질문으로
+  const off = team ? '' : ' off', dis = team ? '' : ' disabled', need = team ? '' : ' · 스터디에 들어가야 고를 수 있어요';
   modal('💬 질문하기', `<div class="form">
     <div class="fl"><label for="qQ">질문</label><textarea id="qQ" rows="3" placeholder="예: 2차 시험 날 무엇을 챙겨 가나요?"></textarea></div>
     <div class="fl"><label>누구에게 물을까요?</label>
-      <label class="qto"><input type="radio" name="qto" value="admin" checked> 🙋 <b>관리자에게</b> <small>답이 달리면 모든 사용자에게 공개돼요 (이름은 빠져요)</small></label>
-      ${team ? '<label class="qto"><input type="radio" name="qto" value="team"> 👥 <b>우리 스터디에서만</b> <small>스터디원끼리 보고 답해요</small></label>' : ''}</div></div>`, [
+      <label class="qto"><input type="radio" name="qto" value="admin" checked> 🙋 <b>나 → 관리자 → 사용자 전체</b> <small>관리자가 답하면 모든 사용자에게 공개돼요 (이름은 빠져요)</small></label>
+      <label class="qto${off}"><input type="radio" name="qto" value="adminTeam"${dis}> 🙋 <b>나 → 관리자 → 우리 스터디원</b> <small>관리자가 답하면 우리 스터디원에게만 보여요${need}</small></label>
+      <label class="qto${off}"><input type="radio" name="qto" value="team"${dis}> 👥 <b>나 → 우리 스터디원</b> <small>스터디원끼리 보고 답해요. 답은 나도 직접 달 수 있어요${need}</small></label></div>
+    <div class="fl hidden" id="qSelf"><label for="qA">답변 <small style="font-weight:400;color:var(--sub)">(써도 되고 비워 둬도 돼요 · 나중에 「✍️ 답 달기」로 달 수 있어요)</small></label><textarea id="qA" rows="4"></textarea></div></div>`, [
     {label: '취소'},
     {label: '보내기', primary: true, onClick: async box => {
       const q = $('#qQ', box).value.trim(); if (!q) { toast('질문을 써 주세요'); return false; }
-      if ($('input[name=qto]:checked', box).value === 'team') { D.qna = [...D.qna, {id: uid(), q, a: ''}]; renderQna(); return; }
-      return (await qnaAsk(q)) ? undefined : false;
+      const to = $('input[name=qto]:checked', box).value;
+      if (to === 'team') { D.qna = [...D.qna, {id: uid(), q, a: $('#qA', box).value.trim()}]; renderQna(); return; }
+      return (await qnaAsk(q, to === 'adminTeam' ? GD.team : '')) ? undefined : false;
     }}
-  ], box => $('#qQ', box).focus());
+  ], box => {
+    $$('input[name=qto]', box).forEach(r => r.onchange = () => $('#qSelf', box).classList.toggle('hidden', $('input[name=qto]:checked', box).value !== 'team'));
+    $('#qQ', box).focus();
+  });
 }
-function editQ(q, common = false) {
+function editQ(q, common = false, toAns = false) {
   const isNew = !q; q = q ? {...q} : {id: uid(), q: '', a: ''};
   const rows = () => common ? qnaCommon() : D.qna;
   const put = all => common ? qnaSaveCommon(all) : (D.qna = all, renderQna(), true);
@@ -2850,7 +2995,7 @@ function editQ(q, common = false) {
       if (i < 0) all.push(q); else all[i] = q;
       return (await put(all)) ? undefined : false;
     }}
-  ], box => $('#qQ', box).focus());
+  ], box => $(toAns ? '#qA' : '#qQ', box).focus());
 }
 
 function renderTypes() {
@@ -3895,6 +4040,7 @@ function thumbAt(v, t) {
    백업 (만능틀 · 자료실 · 유형정리 + 메모·책갈피·답변, 영상 제외)
    ========================================================= */
 const b64 = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+$('#msgBtn').onclick = () => { location.hash = '#msg'; };
 $('#setBtn').onclick = () => {
   modal('⚙️ 백업', `<div class="form">
     <div class="fl"><label>사용설명서</label><div style="display:flex;gap:8px"><a class="btn" id="manualDl" href="manual.hwpx" download="임용 준비 앱 사용설명서.hwpx" style="text-decoration:none">⬇ 다운</a></div></div>

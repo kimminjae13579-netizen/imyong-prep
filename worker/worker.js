@@ -5,6 +5,8 @@
    · 공통 Q&A: 로그인한 사람은 모두 읽고, 관리자만 씀
    R2 안의 모양
      public/qna.json              공통 Q&A
+     admin/messages.json          관리자가 팀장에게 보낸 메시지
+     teams/<id>/qna.json          관리자가 그 스터디에만 답한 Q&A
      users/<이메일>.json           {teams: [팀 id…]}
      teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated}
      teams/<id>/doc/<이름>.json    data(임용 준비 기록) · textbook(교과서 분석 기록)
@@ -53,6 +55,7 @@ async function handle(req, env) {
   if (p[0] === 'me' && m === 'GET') return json(await meInfo(env, me));
   if (p[0] === 'qna') return qna(req, env, me, p.slice(1));
   if (p[0] === 'req') return requests(req, env, me, p.slice(1));
+  if (p[0] === 'msg') return messages(req, env, me, p.slice(1));
   if (p[0] === 'admin' && p[1] === 'teams' && m === 'GET') return adminTeams(env, me);
   if (p[0] === 'teams' && m === 'POST' && p.length === 1) return createTeam(req, env, me);
   if (p[0] === 'join' && m === 'POST') return joinTeam(req, env, me);
@@ -209,6 +212,7 @@ async function teamRoute(req, env, me, p, url) {
     if (what === 'kick') await delUserTeam(env, who, id);
     return json(teamView(nt, me));
   }
+  if (what === 'qna' && m === 'GET') return json((await getJSON(env, `teams/${id}/qna.json`))?.v || []);
   if (what === 'doc') return teamDoc(req, env, t, p[2]);
   if (what === 'f') return teamFile(req, env, me, t, p.slice(2).join('/'));
   if (what === 'mp') return teamMultipart(req, env, me, t, p.slice(2).join('/'), url);
@@ -343,26 +347,60 @@ async function requests(req, env, me, sub) {
   fail('없는 주소예요.', 404);
 }
 
+/* ---------- 관리자 → 팀장 메시지 (admin/messages.json): 받는 팀장과 관리자만 봄 ---------- */
+const MSG_KEY = 'admin/messages.json', MSG_MAX = 300;
+async function allTeams(env) {
+  const out = []; let cursor;
+  do {
+    const l = await env.BUCKET.list({prefix: 'teams/', delimiter: '/', cursor});
+    for (const pre of l.delimitedPrefixes) { const t = (await getJSON(env, pre + 'team.json'))?.v; if (t) out.push(t); }
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor);
+  return out;
+}
+async function messages(req, env, me, sub) {
+  const m = req.method, what = sub[0] || '';
+  if (what === 'mine' && m === 'GET')
+    return json(((await getJSON(env, MSG_KEY))?.v || []).filter(x => x.to.some(r => r.email === me.email)).map(({id, text, at}) => ({id, text, at})));
+  if (!isAdmin(env, me.email)) fail('관리자만 할 수 있어요.', 403);
+  if (what === 'all' && m === 'GET') return json((await getJSON(env, MSG_KEY))?.v || []);
+  if (what === 'all' && m === 'DELETE' && sub[1]) { await mutate(env, MSG_KEY, L => L && L.some(x => x.id === sub[1]) ? L.filter(x => x.id !== sub[1]) : undefined); return json({ok: true}); }
+  if (what === 'send' && m === 'POST') {
+    const {teams, text} = await req.json().catch(() => ({})), t = String(text || '').trim().slice(0, 4000);
+    if (!t) fail('메시지를 써 주세요.');
+    const all = await allTeams(env), pick = teams === 'all' ? all : all.filter(x => (Array.isArray(teams) ? teams : []).includes(x.id));
+    if (!pick.length) fail('받을 스터디를 골라 주세요.');
+    const to = [];
+    for (const x of pick) if (!to.some(r => r.email === x.leader)) to.push({email: x.leader, name: (x.names || {})[x.leader] || '', team: x.name});
+    const msg = {id: rid(12), text: t, at: Date.now(), to};
+    await mutate(env, MSG_KEY, L => [...(L || []), msg].slice(-MSG_MAX));
+    return json(msg);
+  }
+  fail('없는 주소예요.', 404);
+}
+
 /* ---------- 공통 Q&A ---------- */
 // 관리자에게 묻기: 질문함(public/qna-inbox.json)에 쌓이고, 관리자가 답하면 공통 Q&A로 옮겨 모두에게 (익명으로) 보임
 const INBOX = 'public/qna-inbox.json', ASK_MAX = 20;
 async function qna(req, env, me, sub = []) {
   const m = req.method, what = sub[0] || '';
   if (what === 'ask' && m === 'POST') {
-    const {id, q} = await req.json().catch(() => ({})), text = String(q || '').trim().slice(0, 2000);
+    const {id, q, team} = await req.json().catch(() => ({})), text = String(q || '').trim().slice(0, 2000);
     if (!text) fail('질문을 써 주세요.');
     const qid = /^[\w-]{4,40}$/.test(String(id || '')) ? String(id) : rid(12);
+    let tm = null;   // 답을 우리 스터디원에게만 보일 질문
+    if (team) { const t = await loadTeam(env, String(team), me); tm = {id: t.id, name: t.name}; }
     await mutate(env, INBOX, L => {
       L = L || [];
       if (L.some(x => x.id === qid)) return undefined;
       if (L.filter(x => x.by === me.email).length >= ASK_MAX) fail(`답변을 기다리는 질문이 ${ASK_MAX}개예요. 답이 달린 뒤에 더 물어봐 주세요.`, 429);
-      L.push({id: qid, q: text, by: me.email, name: me.name || '', at: Date.now()}); return L;
+      L.push({id: qid, q: text, by: me.email, name: me.name || '', at: Date.now(), ...(tm ? {team: tm.id, teamName: tm.name} : {})}); return L;
     });
     return json({id: qid});
   }
   if (what === 'mine' && m === 'GET') {
     const L = (await getJSON(env, INBOX))?.v || [];
-    return json(L.filter(x => x.by === me.email).map(({id, q, at}) => ({id, q, at})));
+    return json(L.filter(x => x.by === me.email).map(({id, q, at, team, teamName}) => ({id, q, at, team: team || '', teamName: teamName || ''})));
   }
   if (what === 'mine' && m === 'DELETE' && sub[1]) {   // 내 질문 거두기 (답이 달리기 전)
     await mutate(env, INBOX, L => { if (!L || !L.some(x => x.id === sub[1] && x.by === me.email)) return undefined; return L.filter(x => !(x.id === sub[1] && x.by === me.email)); });
@@ -381,7 +419,9 @@ async function qna(req, env, me, sub = []) {
     await mutate(env, INBOX, L => { item = (L || []).find(x => x.id === id) || null; return item ? L.filter(x => x.id !== id) : undefined; });
     if (!item) fail('이미 답했거나 지워진 질문이에요.', 404);
     const qa = {id: item.id, q: String(q || item.q).trim().slice(0, 2000), a: ans.slice(0, 20000), asked: true, at: Date.now()};
-    await mutate(env, 'public/qna.json', L => { L = L || []; return L.some(x => x.id === qa.id) ? undefined : [...L, qa]; });
+    // 스터디에만 답하는 질문은 그 스터디의 qna.json으로 (스터디가 없어졌으면 그냥 버림)
+    if (item.team && !(await env.BUCKET.head(teamKey(item.team)))) return json(qa);
+    await mutate(env, item.team ? `teams/${item.team}/qna.json` : 'public/qna.json', L => { L = L || []; return L.some(x => x.id === qa.id) ? undefined : [...L, qa]; });
     return json(qa);
   }
   if (what) fail('없는 주소예요.', 404);
