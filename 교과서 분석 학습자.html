@@ -1689,7 +1689,8 @@ async function renderPage(n) {
   const job = (async () => {
     const page = await S.pdf.getPage(n);
     const vp = page.getViewport({scale});
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 화면 크기의 2배 이상(선명한 모니터는 최대 3배)으로 그려 작은 글씨도 또렷하게. 한 쪽이 너무 큰 그림(1600만 점)이 되면 줄임
+    const dpr = Math.min(Math.max(2, Math.min(devicePixelRatio || 1, 3)), Math.sqrt(16e6 / (vp.width * vp.height)));
     const box = row.querySelector('.pagebox'), cv = row.querySelector('canvas');
     box.style.width = vp.width + 'px'; box.style.height = vp.height + 'px';
     cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr);

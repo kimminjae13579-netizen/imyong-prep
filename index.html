@@ -2135,7 +2135,8 @@ async function openViewer({fileId, title, type, extra, onClose}) {
 function pvBuild() {
   const wrap = $('.pvpages', PV.ov); wrap.innerHTML = ''; PV.rows = [null];
   PV.obs?.disconnect();
-  PV.obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) pvRender(+en.target.dataset.n); }), {root: $('.pvview', PV.ov), rootMargin: '800px 0px'});
+  // 보이는 쪽 근처만 그리고, 멀리 지나간 쪽은 그림을 지워 메모리를 아낌 (다시 오면 또 그림)
+  PV.obs = new IntersectionObserver(es => es.forEach(en => { const n = +en.target.dataset.n; if (en.isIntersecting) pvRender(n); else pvUnrender(n); }), {root: $('.pvview', PV.ov), rootMargin: '1200px 0px'});
   const w = PV.base.width * PV.scale, h = PV.base.height * PV.scale;
   for (let n = 1; n <= PV.n; n++) {
     const d = document.createElement('div'); d.className = 'pg'; d.dataset.n = n;
@@ -2148,9 +2149,14 @@ function pvBuild() {
 async function pvRender(n) {
   const d = PV.rows[n]; if (!d || d.dataset.r == PV.scale) return;
   d.dataset.r = PV.scale;
-  const page = await PV.pdf.getPage(n), vp = page.getViewport({scale: PV.scale}), dpr = Math.min(devicePixelRatio || 1, 2);
+  // 화면 크기의 2배 이상(선명한 모니터는 최대 3배)으로 그려 작은 글씨도 또렷하게. 한 쪽이 너무 큰 그림(1600만 점)이 되면 줄임
+  const page = await PV.pdf.getPage(n), vp = page.getViewport({scale: PV.scale}), dpr = Math.min(Math.max(2, Math.min(devicePixelRatio || 1, 3)), Math.sqrt(16e6 / (vp.width * vp.height)));
   const cv = $('canvas', d); cv.width = vp.width * dpr; cv.height = vp.height * dpr;
   await page.render({canvasContext: cv.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise.catch(() => {});
+}
+function pvUnrender(n) {
+  const d = PV?.rows[n]; if (!d?.dataset.r) return;
+  const cv = $('canvas', d); if (cv) { cv.width = 0; cv.height = 0; } delete d.dataset.r;
 }
 function pvGo(n, smooth = true) {
   n = Math.max(1, Math.min(PV.n, n | 0)); const d = PV.rows[n]; if (!d) return;
