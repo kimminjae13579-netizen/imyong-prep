@@ -672,6 +672,8 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .hcall{border:1px solid #C4D0CA;background:#fff;border-radius:999px;padding:3px 0;font-size:13px;font-weight:700;width:71px;min-height:32px}
 .hcall.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .mcolrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--sub);font-weight:700}
+.mlink{color:#1C7ED6;text-decoration:underline;word-break:break-all}.mlink:hover{color:#1864AB}
+.mlinks{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}.mlinks:empty{display:none}.mlinks .mlink{font-weight:400}
 .mcolrow .hcd{width:30px;height:30px}
 .pv.hling .pg{cursor:crosshair;touch-action:none}
 .pv.hling .mhl:not(.tmp),.pv.hling .mpin{pointer-events:none;opacity:.55}
@@ -996,6 +998,21 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 메모 글 속 인터넷 주소(http://, https://, www.)를 누를 수 있는 링크로 (새 탭). 나머지 글은 안전 처리
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+/gi;
+const memoUrls = t => [...String(t ?? '').matchAll(URL_RE)].map(m => m[0].replace(/[.,;:!?)\]}>]+$/, '')).filter(Boolean);
+const urlHref = u => /^www\./i.test(u) ? 'https://' + u : u;
+function linkify(t) {
+  t = String(t ?? ''); let out = '', i = 0;
+  for (const m of t.matchAll(URL_RE)) {
+    const u = m[0].replace(/[.,;:!?)\]}>]+$/, ''); if (!u) continue;
+    out += esc(t.slice(i, m.index)) + `<a class="mlink" href="${esc(urlHref(u))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+    i = m.index + u.length;
+  }
+  return out + esc(t.slice(i));
+}
+// 쓰는 칸 아래 「🔗 링크」 목록 (쓰는 중에도 바로 눌러 들어갈 수 있게)
+const linksHtml = t => { const L = [...new Set(memoUrls(t))]; return L.length ? '🔗 ' + L.map(u => `<a class="mlink" href="${esc(urlHref(u))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`).join('') : ''; };
 const lsGet = (k, d) => { try { const v = localStorage.getItem('imy:' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem('imy:' + k, JSON.stringify(v)); gdSoon(); } catch (e) { toast('저장 공간이 부족해요'); } };
 const fmt = s => { s = Math.max(0, Math.round(s || 0)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -2212,7 +2229,7 @@ function pvOpenMemo(id, isNew) {
   if (String(id).startsWith('adm:')) {   // 관리자 메모: 보기만
     const a = D.admMemos(PV.fileId).find(x => x.id === id); if (!a) return;
     PV.sel = id; pvMarks();
-    const bx = modal(`📝 관리자 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(a.page)}쪽</span>`, `<div style="white-space:pre-wrap;font-size:16px;line-height:1.6">${esc(a.text)}</div>`,
+    const bx = modal(`📝 관리자 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(a.page)}쪽</span>`, `<div style="white-space:pre-wrap;font-size:16px;line-height:1.6">${linkify(a.text)}</div>`,
       [{label: '닫기', primary: true, onClick: () => { PV.sel = null; pvMarks(); }}]);
     pvDock(bx);
     return;
@@ -2221,12 +2238,12 @@ function pvOpenMemo(id, isNew) {
   PV.sel = id; pvMarks();
   const drop = () => { PV.ann.memos = PV.ann.memos.filter(x => x !== m); PV.sel = null; pvSave(); pvMarks(); };
   const colRow = m.rects?.length ? `<div class="mcolrow">형광펜 색 ${HC_DOTS('mc')}</div>` : '';
-  modal(`📝 내 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(m.page)}쪽</span>`, `${colRow}<textarea id="mmTa" rows="9" style="width:100%;font-size:16px;line-height:1.6" placeholder="메모를 써 주세요.">${esc(m.text)}</textarea>`, [
+  modal(`📝 내 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(m.page)}쪽</span>`, `${colRow}<textarea id="mmTa" rows="9" style="width:100%;font-size:16px;line-height:1.6" placeholder="메모를 써 주세요. 인터넷 주소(https://…)를 쓰면 아래에 누를 수 있는 링크가 생겨요.">${esc(m.text)}</textarea><div class="mlinks" id="mmLinks">${linksHtml(m.text)}</div>`, [
     {label: '🗑 삭제', danger: true, onClick: () => { if (m.text.trim() && !confirm('이 메모를 삭제할까요?')) return false; drop(); }},
     {label: '완료', primary: true, onClick: () => { if (isNew && !m.text.trim()) drop(); else { PV.sel = null; pvMarks(); } }}
   ], box => {
     pvDock(box);
-    const ta = $('#mmTa', box); ta.oninput = () => { m.text = ta.value; pvSave(); }; setTimeout(() => ta.focus(), 30);
+    const ta = $('#mmTa', box); ta.oninput = () => { m.text = ta.value; pvSave(); $('#mmLinks', box).innerHTML = linksHtml(ta.value); }; setTimeout(() => ta.focus(), 30);
     // 이미 칠한 메모의 색 바꾸기
     const show = () => $$('.mcolrow .hcd', box).forEach(b => b.classList.toggle('on', b.dataset.mc === hcOf(m)));
     $$('.mcolrow .hcd', box).forEach(b => b.onclick = () => { m.color = b.dataset.mc; pvSave(); pvMarks(); show(); });

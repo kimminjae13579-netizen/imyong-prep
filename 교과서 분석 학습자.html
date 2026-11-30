@@ -744,6 +744,8 @@ body.padOn .main{grid-template-columns:270px 1fr 440px}
 .hcall{border:1px solid #C4D0CA;background:#fff;border-radius:999px;padding:3px 0;font-size:13px;font-weight:700;width:76px;min-height:32px;cursor:pointer}
 .hcall.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .mcolrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--sub);font-weight:700}
+.mlink{color:#1C7ED6;text-decoration:underline;word-break:break-all}.mlink:hover{color:#1864AB}
+.mlinks{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}.mlinks:empty{display:none}.mlinks .mlink{font-weight:400}
 .mcolrow .hcd{width:30px;height:30px}
 /* 메모장 */
 .pad{display:none;flex-direction:column;min-height:0;background:var(--card,#fff);border-left:1px solid var(--line)}
@@ -919,6 +921,21 @@ const STAR_LABEL = ['미정','참고','보통','중요','매우 중요','임용 
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 메모 글 속 인터넷 주소(http://, https://, www.)를 누를 수 있는 링크로 (새 탭). 나머지 글은 안전 처리
+const URL_RE = /\bhttps?:\/\/[^\s<>"']+|\bwww\.[^\s<>"']+/gi;
+const memoUrls = t => [...String(t ?? '').matchAll(URL_RE)].map(m => m[0].replace(/[.,;:!?)\]}>]+$/, '')).filter(Boolean);
+const urlHref = u => /^www\./i.test(u) ? 'https://' + u : u;
+function linkify(t) {
+  t = String(t ?? ''); let out = '', i = 0;
+  for (const m of t.matchAll(URL_RE)) {
+    const u = m[0].replace(/[.,;:!?)\]}>]+$/, ''); if (!u) continue;
+    out += esc(t.slice(i, m.index)) + `<a class="mlink" href="${esc(urlHref(u))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+    i = m.index + u.length;
+  }
+  return out + esc(t.slice(i));
+}
+// 쓰는 칸 아래 「🔗 링크」 목록 (쓰는 중에도 바로 눌러 들어갈 수 있게)
+const linksHtml = t => { const L = [...new Set(memoUrls(t))]; return L.length ? '🔗 ' + L.map(u => `<a class="mlink" href="${esc(urlHref(u))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`).join('') : ''; };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); if (gdKeyOk(k)) gdSoon(); } catch (e) { toast('저장 공간이 부족해요: ' + e.message); } };
 
@@ -2501,7 +2518,9 @@ function openSmallEditor(s, type, it, isNew) {
     if (type === 'mc') box.querySelectorAll('textarea').forEach(t => t.rows = 7);
     box.querySelector('.mb').insertAdjacentHTML('afterbegin', `<div class="mbar"><button type="button" class="btn small picBtn" title="말로 설명하면 AI가 그림을 그려요">🖼 그림</button><button type="button" class="btn small tblBtn" title="표 넣기">▦ 표</button><button type=\"button\" class=\"btn small mathBtn\" title=\"수식 넣기 (Ctrl+D)\">∑ 수식 <kbd>Ctrl+D</kbd></button></div>`);
     addMathPreviews(box);
-    box.querySelectorAll('[data-k]').forEach(t => t.oninput = () => { it[t.dataset.k] = t.value; saveData(); });
+    box.querySelector('.mb').insertAdjacentHTML('beforeend', '<div class="mlinks"></div>');
+    const links = () => { box.querySelector('.mlinks').innerHTML = linksHtml([...box.querySelectorAll('[data-k]')].map(t => t.value).join('\n')); }; links();
+    box.querySelectorAll('[data-k]').forEach(t => t.oninput = () => { it[t.dataset.k] = t.value; saveData(); links(); });
     bindStarPicker(box, () => it.stars, v => { it.stars = v; saveData(); });
     // 내 메모 형광펜 색 바꾸기
     if (type === 'memo' && hlRects(it.pos)) {
@@ -2519,11 +2538,11 @@ function openSmallEditor(s, type, it, isNew) {
 function openSmallView(s, type, it) {
   let html = '';
   if (type === 'mark') html = `<div class="lvlbig">${lvlText(it.stars)}</div>
-    ${it.note.trim() ? `<div class="fb math" style="margin-top:10px">${esc(it.note)}</div>` : ''}`;
-  if (type === 'mc') html = `<div class="mc"><div class="lab x">❌ 이렇게 생각하기 쉬워요</div><div class="view math">${esc(it.wrong)}</div>
+    ${it.note.trim() ? `<div class="fb math" style="margin-top:10px">${linkify(it.note)}</div>` : ''}`;
+  if (type === 'mc') html = `<div class="mc"><div class="lab x">❌ 이렇게 생각하기 쉬워요</div><div class="view math">${linkify(it.wrong)}</div>
     <button class="btn small reveal" style="margin-top:10px">⭕ 바른 개념 보기</button>
-    <div class="right hidden"><div class="lab o">⭕ 바른 개념</div><div class="view math">${esc(it.right)}</div></div></div>`;
-  if (type === 'memo') html = `<div class="memo math">${esc(it.text)}</div>`;
+    <div class="right hidden"><div class="lab o">⭕ 바른 개념</div><div class="view math">${linkify(it.right)}</div></div></div>`;
+  if (type === 'memo') html = `<div class="memo math">${linkify(it.text)}</div>`;
   modal(`${TYPES[type].icon} ${TYPES[type].name} <span class="mloc">${esc(s.title || '')} · ${locText(it)}</span>`, html, [{label: '닫기', primary: true}], box => {
     renderMath(box);
     box.querySelectorAll('.reveal').forEach(b => b.onclick = () => { b.nextElementSibling.classList.remove('hidden'); b.remove(); });
