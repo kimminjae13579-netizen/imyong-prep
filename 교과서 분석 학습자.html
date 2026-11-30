@@ -1046,7 +1046,7 @@ function gdFetch(id) {
       const b = S.books.find(x => x.id === id);
       const v = await gdUnpack(meta, await gdDownload(id, meta, b ? `교과서 PDF · ${b.analysis}` : id.startsWith('pad:') ? '메모장' : id.startsWith('img:') ? '그림' : '파일'));
       await rawPut(id, v); return v;
-    } catch (e) { toast(e.message); return undefined; }
+    } catch (e) { if (e.status !== 403 || !id.startsWith('pad:')) toast(e.message); return undefined; }   // 남의 메모장은 조용히 건너뜀
   })().finally(() => GD.fetching.delete(id));
   GD.fetching.set(id, p); return p;
 }
@@ -1233,7 +1233,19 @@ const S = {
    tbl:ans:<분석이름>    내 답안 / tbl:bm:<분석이름> 책갈피 / tbl:last:<분석이름> 마지막 쪽 */
 const dataKey = id => 'tbl:data:' + id;
 const ansKey  = k => 'tbl:ans:' + k;
-const mineKey = k => 'tbl:mine:' + k;
+// 내 메모·오개념은 각자 것: 스터디에서는 'tbl:mine@<나>:<분석>' (저장소도 주인에게만 보내 줌). 처음엔 예전 같이 쓰던 'tbl:mine:<분석>'을 이어받음
+const mineKey = k => { const U = padU(); return U ? 'tbl:mine@' + U + k : 'tbl:mine:' + k; };
+const mineGet = k => lsGet(mineKey(k), null) || lsGet('tbl:mine:' + k, []);
+// 관리자 형광펜 메모 (같은 스터디원에게 보임, 읽기만): 저장소가 보내 준 남의 'tbl:mine@…' = 관리자 것
+function admMemos(k) {
+  const U = padU(), out = []; if (!U) return out;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i), m = /^tbl:mine@([\w.-]+:)(.+)$/.exec(key || '');
+    if (!m || m[1] === U || m[2] !== k) continue;
+    for (const x of lsGet(key, [])) if (x?.type === 'memo' && x.text?.trim()) out.push({...x, id: 'adm:' + m[1] + x.id});
+  }
+  return out;
+}
 const bmKey   = k => 'tbl:bm:' + k;
 let saveTimer;
 const lastKey = k => 'tbl:last:' + k;
@@ -1265,7 +1277,7 @@ function renderLibrary() {
   const T = getTeach().books, names = Object.keys(T);
   const linked = new Set(S.books.map(b => b.analysis));
   const card = (b) => {
-    const t = T[b.analysis], mine = lsGet(mineKey(b.analysis), []).length, bm = lsGet(bmKey(b.analysis), []).length;
+    const t = T[b.analysis], mine = mineGet(b.analysis).length, bm = lsGet(bmKey(b.analysis), []).length;
     return `<div class="book" data-id="${esc(b.id)}">
       <div class="nm">📗 ${esc(b.analysis)}</div>
       <div class="meta"><span>${esc(b.pages)}쪽 · 소단원 ${t ? t.subunits.length : 0}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
@@ -1280,7 +1292,7 @@ function renderLibrary() {
   const shared = sharedList().map(s => ({...s, an: shMatch(s.name)})).filter(s => !linked.has(s.an));
   const shHas = new Set(shared.map(s => s.an));
   const shCard = s => {
-    const t = T[s.an], mine = lsGet(mineKey(s.an), []).length, bm = lsGet(bmKey(s.an), []).length;
+    const t = T[s.an], mine = mineGet(s.an).length, bm = lsGet(bmKey(s.an), []).length;
     return `<div class="book shared" data-id="sh:${s.id}">
       <div class="nm">📗 ${esc(s.an)}</div>
       <div class="meta"><span><span class="shtag">공용</span>${s.pages ? `${s.pages}쪽 · ` : ''}${t ? `소단원 ${t.subunits.length}` : '분석 없음'}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
@@ -1290,7 +1302,7 @@ function renderLibrary() {
   // 내가 올린 PDF: 선생님 분석 없이 메모·형광펜·메모장만 씀
   const own = S.books.filter(b => b.own).sort((a, b) => b.added - a.added);
   const ownHtml = own.map(b => {
-    const mine = lsGet(mineKey(b.analysis), []).length, bm = lsGet(bmKey(b.analysis), []).length;
+    const mine = mineGet(b.analysis).length, bm = lsGet(bmKey(b.analysis), []).length;
     return `<div class="book own" data-id="${esc(b.id)}"><div class="nm">📄 ${esc(b.analysis)}</div>
       <div class="meta"><span>${esc(b.pages)}쪽${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
       <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
@@ -1331,7 +1343,7 @@ $('#books').addEventListener('click', async e => {
       for (const p of lsGet('tbl:padlist:' + k, [{id: ''}])) await pdfDel('pad:' + k + (p.id ? ':' + p.id : '')).catch(() => {});
       const U = padU();   // 스터디에서 쓴 내 메모장도 (팀원 메모장은 각자 것이라 그대로 둠)
       if (U) { for (const p of lsGet('tbl:padlist:' + U + k, [{id: ''}])) await pdfDel('pad:' + U + k + (p.id ? ':' + p.id : '')).catch(() => {}); localStorage.removeItem('tbl:padlist:' + U + k); }
-      [mineKey(k), bmKey(k), ansKey(k), lastKey(k), 'tbl:padlist:' + k, 'tbl:padcur:' + k].forEach(x => localStorage.removeItem(x));
+      [mineKey(k), 'tbl:mine:' + k, bmKey(k), ansKey(k), lastKey(k), 'tbl:padlist:' + k, 'tbl:padcur:' + k].forEach(x => localStorage.removeItem(x));
       gdSoon?.(); renderLibrary(); return;
     }
     if (!confirm(`'${b.analysis}' PDF 연결을 지울까요?\n(내 노트·책갈피·답안은 남아요)`)) return;
@@ -1531,11 +1543,16 @@ function buildData(key) {
   const subs = JSON.parse(JSON.stringify(t?.subunits || [])).map(s => normalizeSu({...newSu('', 1), ...s}));
   subs.forEach(s => { s.memos.forEach(x => delete x.mine); s.misconceptions.forEach(x => delete x.mine); });
   const data = {subunits: subs};
-  for (const m of lsGet(mineKey(key), [])) {
+  for (const m of mineGet(key)) {
     const {type, su, ...it} = m; it.mine = true;
     let s = subs.find(x => x.id === su) || (it.pos && [...subs].sort((a, b) => a.page - b.page).filter(x => x.page <= it.pos.page).pop()) || subs[0];
     if (!s) { s = newSu('내 노트', 1); subs.push(s); }
     s[TYPES[type].list].push(it);
+  }
+  for (const m of admMemos(key)) {   // 관리자 메모: 선생님 분석처럼 보기만
+    const {type, su, ...it} = m; it.adm = true; delete it.mine;
+    const s = subs.find(x => x.id === su) || (it.pos && [...subs].sort((a, b) => a.page - b.page).filter(x => x.page <= it.pos.page).pop()) || subs[0];
+    if (s) s.memos.push(it);
   }
   return data;
 }
@@ -1962,6 +1979,7 @@ const TYPE_WORD = {task: '문제', memo: '메모', mc: '오개념'};
 function pinLabel(type, it, s) {
   if (type === 'mark') return `중요도 <span class="stc">${'★'.repeat(it.stars)}</span>`;
   if (it.mine) return '내 ' + TYPE_WORD[type];
+  if (it.adm) return '관리자 메모';
   const a = type === 'task' ? S.answers[it.id] : null;
   return TYPE_WORD[type] + (S.mode === 'learn' && a?.result ? ' ✔' : '');
 }
@@ -2011,7 +2029,7 @@ function noteHtml({s, type, it}) {
     head = it.mine ? '⚠️ 내 오개념' : '⚠️ 오개념';
     body = `<div class="wr"><b>✗</b>${esc(it.wrong) || '(비어 있음)'}</div>${it.right?.trim() ? `<div class="rt"><b>✓</b>${esc(it.right)}</div>` : ''}`;
   }
-  if (type === 'memo') { head = it.mine ? '📝 내 메모' : '📝 메모'; body = esc(it.text) || '(비어 있음)'; }
+  if (type === 'memo') { head = it.mine ? '📝 내 메모' : it.adm ? '📝 관리자 메모' : '📝 메모'; body = esc(it.text) || '(비어 있음)'; }
   if (type === 'task') {
     const a = S.answers[it.id], done = a?.result;
     head = '✍️ 문제'; body = esc(it.question);
@@ -3894,7 +3912,7 @@ async function loadTeach(j, quiet) {
 function myNotesExport() {
   if (S.key && S.data) lsSet(mineKey(S.key), collectMine());
   const keys = new Set([...Object.keys(getTeach().books), ...S.books.map(b => b.analysis)]);
-  const books = [...keys].map(k => ({name: k, mine: lsGet(mineKey(k), []), answers: lsGet(ansKey(k), {}), bookmarks: lsGet(bmKey(k), [])}))
+  const books = [...keys].map(k => ({name: k, mine: mineGet(k), answers: lsGet(ansKey(k), {}), bookmarks: lsGet(bmKey(k), [])}))
     .filter(b => b.mine.length || b.bookmarks.length || Object.keys(b.answers).length);
   if (!books.length) return toast('백업할 내 노트가 없어요.');
   const used = [...JSON.stringify(books).matchAll(PIC_RE)].map(m => m[1]);

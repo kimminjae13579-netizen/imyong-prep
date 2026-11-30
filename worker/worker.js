@@ -11,7 +11,8 @@
      teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated, deleted?: {at, by}}
                                   deleted가 있으면 휴지통: 팀원에게는 없는 스터디, 파일은 그대로, 30일 뒤 진짜로 지움 (관리자가 되살릴 수 있음)
      teams/<id>/doc/<이름>.json    data(임용 준비 기록) · textbook(교과서 분석 기록)
-     teams/<id>/files/<키>         영상 · PDF · 사진 · 메모장 (customMetadata.by = 올린 사람)
+     teams/<id>/files/<키>         영상 · PDF · 사진 · 메모장 (customMetadata.by = 올린 사람, 메모장은 올린 사람만 읽음)
+   각자 기록: doc 안의 imy:ann@<나>:… · tbl:mine@<나>:… 는 주인만 봄 (관리자 형광펜 메모는 같은 스터디원도 봄)
    환경 값 (wrangler.toml): CLIENT_ID, ADMIN_EMAILS, ORIGINS / 비밀 값: SESSION_SECRET, NTFY_TOPIC(관리자 휴대폰 알림 채널, 없으면 알림 안 보냄)
    ========================================================= */
 
@@ -253,27 +254,46 @@ async function teamRoute(req, env, me, p, url) {
     return json(teamView(nt, me));
   }
   if (what === 'qna' && m === 'GET') return json((await getJSON(env, `teams/${id}/qna.json`))?.v || []);
-  if (what === 'doc') return teamDoc(req, env, t, p[2]);
+  if (what === 'doc') return teamDoc(req, env, me, t, p[2]);
   if (what === 'f') return teamFile(req, env, me, t, p.slice(2).join('/'));
   if (what === 'mp') return teamMultipart(req, env, me, t, p.slice(2).join('/'), url);
   fail('없는 주소예요.', 404);
 }
 
+/* ---------- 각자 기록: 같은 스터디원이어도 본인만 봄 ----------
+   글 기록 이름에 주인 표시가 있으면(imy:ann@<나>:… · tbl:mine@<나>:…) 주인만 읽고 씀.
+   단, 관리자의 형광펜 메모(imy:ann@ · tbl:mine@)는 같은 스터디원에게 보임 (고치는 것은 관리자만) */
+const userTag = email => String(email || '').replace(/[^\w.-]/g, '_');
+const PRIV_RE = /^[a-z]+:[A-Za-z]+@([\w.-]+):/;
+const ADMIN_SHARE_RE = /^(imy:ann|tbl:mine)@/;
+const privOwner = k => { const m = PRIV_RE.exec(k); return m ? m[1] : null; };
+const adminTags = env => new Set((env.ADMIN_EMAILS || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean).map(userTag));
+const kvMine = (me, k) => { const o = privOwner(k); return o === null || o === userTag(me.email); };
+const kvSee = (env, me, k) => kvMine(me, k) || (ADMIN_SHARE_RE.test(k) && adminTags(env).has(privOwner(k)));
+
 /* ---------- 팀 기록 (data.json · textbook.json): 내가 읽은 뒤로 안 바뀌었을 때만 저장 ---------- */
-async function teamDoc(req, env, t, name) {
+async function teamDoc(req, env, me, t, name) {
   if (!DOC_NAMES.has(name)) fail('없는 기록이에요.', 404);
   const key = `teams/${t.id}/doc/${name}.json`;
   if (req.method === 'GET') {
     const o = await env.BUCKET.get(key);
     if (!o) return new Response('{}', {headers: {'Content-Type': 'application/json', 'X-Etag': ''}});
-    return new Response(o.body, {headers: {'Content-Type': 'application/json', 'X-Etag': o.etag}});
+    const doc = await o.json().catch(() => ({}));
+    if (doc.kv) for (const k of Object.keys(doc.kv)) if (!kvSee(env, me, k)) delete doc.kv[k];   // 남의 각자 기록은 빼고 보냄
+    return new Response(JSON.stringify(doc), {headers: {'Content-Type': 'application/json', 'X-Etag': o.etag}});
   }
   if (req.method === 'PUT') {
     const want = req.headers.get('If-Match') || '', body = await req.arrayBuffer();
     if (body.byteLength > 20e6) fail('기록이 너무 커요.', 413);
-    let r;
-    if (want) r = await env.BUCKET.put(key, body, {httpMetadata: {contentType: 'application/json'}, onlyIf: {etagMatches: want}});
-    else { if (await env.BUCKET.head(key)) return json({error: 'changed'}, 412); r = await env.BUCKET.put(key, body, {httpMetadata: {contentType: 'application/json'}}); }
+    let doc; try { doc = JSON.parse(dec.decode(body)); } catch { fail('기록 모양이 이상해요.'); }
+    const cur = await env.BUCKET.get(key);
+    if (want ? !cur || cur.etag !== want : !!cur) return json({error: 'changed'}, 412);
+    // 남의 각자 기록은 보낸 것을 무시하고 저장소에 있던 그대로 둠
+    const old = cur ? await cur.json().catch(() => ({})) : {}, kv = {};
+    for (const [k, v] of Object.entries(doc.kv || {})) if (kvMine(me, k)) kv[k] = v;
+    for (const [k, v] of Object.entries(old.kv || {})) if (!kvMine(me, k)) kv[k] = v;
+    doc.kv = kv;
+    const r = await env.BUCKET.put(key, JSON.stringify(doc), {httpMetadata: {contentType: 'application/json'}, ...(cur ? {onlyIf: {etagMatches: cur.etag}} : {})});
     if (!r) return json({error: 'changed'}, 412);
     return json({etag: r.etag}, 200, {'X-Etag': r.etag});
   }
@@ -303,8 +323,15 @@ async function quotaAfter(env, t, key, size, old) {
   if (old) await account(env, t, null, 0, old.customMetadata?.by, old.size);
   fail(QUOTA_MSG(), 413);
 }
+// 메모장(pad:…)은 올린 사람만 읽고 고침 (같은 스터디원이어도)
+const isPad = k => /^(imy|tb)\/pad:/.test(k);
+const padOther = (o, me) => !!o && !!o.customMetadata?.by && o.customMetadata.by !== me.email;
 async function teamFile(req, env, me, t, k) {
   const key = fileKey(t, k), m = req.method;
+  if (isPad(k) && padOther(await env.BUCKET.head(key), me)) {
+    if (m === 'DELETE') return json({ok: true});   // 남의 메모장은 지우지 않음
+    fail('다른 사람의 메모장은 볼 수 없어요.', 403);
+  }
   if (m === 'GET') {
     const o = await env.BUCKET.get(key); if (!o) fail('파일이 없어요.', 404);
     return new Response(o.body, {headers: {'Content-Type': o.httpMetadata?.contentType || 'application/octet-stream', 'Content-Length': String(o.size), 'X-Size': String(o.size), 'X-Type': o.customMetadata?.type || ''}});
@@ -329,6 +356,7 @@ async function teamFile(req, env, me, t, k) {
 // 100MB가 넘는 영상: 나눠서 올리기 (Worker는 한 번에 100MB까지만 받음)
 async function teamMultipart(req, env, me, t, k, url) {
   const key = fileKey(t, k), a = url.searchParams.get('a'), up = url.searchParams.get('u');
+  if (isPad(k) && padOther(await env.BUCKET.head(key), me)) fail('다른 사람의 메모장은 고칠 수 없어요.', 403);
   if (a === 'create') {
     const {type, size} = await req.json().catch(() => ({})); quotaCheck(t, +size || 0);
     const mp = await env.BUCKET.createMultipartUpload(key, {httpMetadata: {contentType: type || 'application/octet-stream'}, customMetadata: {by: me.email, type: type || ''}});

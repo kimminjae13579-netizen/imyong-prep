@@ -647,6 +647,8 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 [data-hc=b]{--hc:rgba(77,171,247,.34);--hb:#1C7ED6;--hbg:#E7F5FF;--ht:#1864AB}
 [data-hc=p]{--hc:rgba(132,94,247,.3);--hb:#7048E8;--hbg:#F3F0FF;--ht:#5F3DC4}
 .mhl{position:absolute;z-index:2;pointer-events:none}
+.mhl.adm{--hc:rgba(224,123,42,.28);--hb:#E07B2A;--hbg:#FFF4E6;--ht:#B4530F}
+.mpin.adm{background:#FFE8CC;border-color:#E07B2A}
 .mhl .hr{position:absolute;display:block;background:var(--hc);mix-blend-mode:multiply;border-radius:3px;pointer-events:auto;cursor:pointer}
 .mhl.tmp .hr{pointer-events:none}
 .mhl.sel .hr{box-shadow:0 0 0 2px var(--hb)}
@@ -1147,7 +1149,7 @@ function gdFetch(id) {
     try {
       const v = await gdUnpack(meta, await gdDownload(id, meta, dlLabel(id)));
       await rawPut(id, v); return v;
-    } catch (e) { toast(e.message); return undefined; }
+    } catch (e) { if (e.status !== 403 || !id.startsWith('pad:')) toast(e.message); return undefined; }   // 남의 메모장(예전 같이 쓰던 것)은 조용히 건너뜀
   })().finally(() => GD.fetching.delete(id));
   GD.fetching.set(id, p); return p;
 }
@@ -1299,7 +1301,20 @@ const D = {
   recs: k => lsGet('rec:' + k, []), setRecs: (k, v) => lsSet('rec:' + k, v),
   folders: k => lsGet('fold:' + k, []), setFolders: (k, v) => lsSet('fold:' + k, v),
   ans: id => lsGet('ans:' + id, []), setAns: (id, v) => lsSet('ans:' + id, v),
-  ann: id => lsGet('ann:' + id, {memos: [], bms: []}), setAnn: (id, v) => lsSet('ann:' + id, v)
+  // 메모·책갈피는 각자 것: 스터디에서는 'ann@<나>:<자료>' (저장소도 주인에게만 보내 줌). 처음엔 예전 같이 쓰던 'ann:<자료>'를 이어받음
+  ann: id => { const U = padUser(); return (U && lsGet(`ann@${U}:${id}`, null)) || lsGet('ann:' + id, {memos: [], bms: []}); },
+  setAnn: (id, v) => { const U = padUser(); lsSet(U ? `ann@${U}:${id}` : 'ann:' + id, v); },
+  // 관리자 형광펜 메모 (같은 스터디원에게 보임, 읽기만): 저장소가 보내 준 남의 'ann@…' = 관리자 것
+  admMemos: id => {
+    const U = padUser(), out = []; if (!U) return out;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), m = /^imy:ann@([\w.-]+):(.+)$/.exec(k || '');
+      if (!m || m[1] === U || m[2] !== String(id)) continue;
+      for (const x of lsGet(k.slice(4), {}).memos || []) if (x?.text?.trim()) out.push({...x, id: 'adm:' + m[1] + ':' + x.id, adm: true});
+    }
+    return out;
+  },
+  dropAnn: id => { localStorage.removeItem('imy:ann:' + id); const U = padUser(); if (U) localStorage.removeItem(`imy:ann@${U}:${id}`); }
 };
 const KIND = {
   demo: {name: '수업실연', unit: '단원', unitPh: '예: Ⅲ-2. 일차함수의 그래프'},
@@ -1765,7 +1780,7 @@ function renderLib(fid = null) {
     if (e.target.closest('.mv')) return moveLibDoc(d);
     if (e.target.closest('.del')) {
       if (!confirm(`'${d.title}'을(를) 삭제할까요?`)) return;
-      D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); localStorage.removeItem('imy:ann:' + d.id);
+      D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); D.dropAnn(d.id);
       for (const p of lsGet('padlist:pad:' + d.id, [])) if (p.id) await blobDel('pad:' + d.id + ':' + p.id);   // 더 만든 메모장도
       localStorage.removeItem('imy:padlist:pad:' + d.id); localStorage.removeItem('imy:padcur:pad:' + d.id);
       const U = padUser();   // 스터디에서 쓴 내 메모장도 (팀원 메모장은 각자 것이라 그대로 둠)
@@ -2150,6 +2165,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); pvEndHl(false); }
 });
 function pvOpenMemo(id, isNew) {
+  if (String(id).startsWith('adm:')) {   // 관리자 메모: 보기만
+    const a = D.admMemos(PV.fileId).find(x => x.id === id); if (!a) return;
+    PV.sel = id; pvMarks();
+    modal(`📝 관리자 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(a.page)}쪽</span>`, `<div style="white-space:pre-wrap;font-size:16px;line-height:1.6">${esc(a.text)}</div>`,
+      [{label: '닫기', primary: true, onClick: () => { PV.sel = null; pvMarks(); }}]);
+    return;
+  }
   const m = PV.ann.memos.find(x => x.id === id); if (!m) return;
   PV.sel = id; pvMarks();
   const drop = () => { PV.ann.memos = PV.ann.memos.filter(x => x !== m); PV.sel = null; pvSave(); pvMarks(); };
@@ -2174,6 +2196,13 @@ function pvMarks() {
       const el = document.createElement('div'); el.className = `mhl${PV.sel === m.id ? ' sel' : ''}`; el.dataset.id = m.id; el.dataset.hc = hcOf(m); el.title = m.text.slice(0, 80);
       hlFill(el, m.rects, '내 메모'); d.appendChild(el);
     } else d.insertAdjacentHTML('beforeend', `<div class="mpin ${PV.sel === m.id ? 'sel' : ''}" data-id="${esc(m.id)}" style="left:${m.x * 100}%;top:${m.y * 100}%" title="${esc(m.text.slice(0, 80))}">📝</div>`);
+  }
+  for (const m of D.admMemos(PV.fileId)) {   // 관리자 메모 (읽기만)
+    const d = PV.rows[m.page]; if (!d || PV.only) continue;
+    if (m.rects?.length) {
+      const el = document.createElement('div'); el.className = `mhl adm${PV.sel === m.id ? ' sel' : ''}`; el.dataset.id = m.id; el.title = m.text.slice(0, 80);
+      hlFill(el, m.rects, '관리자 메모'); d.appendChild(el);
+    } else d.insertAdjacentHTML('beforeend', `<div class="mpin adm ${PV.sel === m.id ? 'sel' : ''}" data-id="${esc(m.id)}" style="left:${m.x * 100}%;top:${m.y * 100}%" title="${esc(m.text.slice(0, 80))}">📝</div>`);
   }
   for (const b of PV.ann.bms) PV.rows[b.page]?.insertAdjacentHTML('beforeend', `<div class="ribbon" title="${esc(b.title)}"></div>`);
   $('#pvBm', PV.ov).classList.toggle('on', PV.ann.bms.some(b => b.page === PV.cur));
@@ -2470,7 +2499,7 @@ function editTemplate(t) {
     <div class="fl"><label>추가 메모</label><textarea id="tNote" rows="3">${esc(t.note)}</textarea></div></div>`, [
     ...(isNew ? [] : [{label: '삭제', danger: true, onClick: async () => {
       if (!confirm('이 틀을 삭제할까요?')) return false;
-      D.templates = D.templates.filter(x => x.id !== t.id); if (t.fileId) { await blobDel('file:' + t.fileId); localStorage.removeItem('imy:ann:' + t.fileId); }
+      D.templates = D.templates.filter(x => x.id !== t.id); if (t.fileId) { await blobDel('file:' + t.fileId); D.dropAnn(t.fileId); }
       renderTemplates();
     }}]),
     {label: '취소'},
@@ -4132,7 +4161,7 @@ function exportMine() {
   const out = {format: 'imyong-mine', version: 1, at: new Date().toISOString(), data: {}};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (/^imy:(rec:|ans:|ann:|pvLast:|sheetNote:|board:|boardNote:|boardCheck:|boardList:|boardMark:|boardMemo:)/.test(k)) out.data[k] = JSON.parse(localStorage.getItem(k));
+    if (/^imy:(rec:|ans:|ann:|ann@|pvLast:|sheetNote:|board:|boardNote:|boardCheck:|boardList:|boardMark:|boardMemo:)/.test(k)) out.data[k] = JSON.parse(localStorage.getItem(k));
   }
   download(out, '임용준비_내기록.json');
 }
