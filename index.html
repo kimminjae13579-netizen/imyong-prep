@@ -647,6 +647,15 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 [data-hc=b]{--hc:rgba(77,171,247,.34);--hb:#1C7ED6;--hbg:#E7F5FF;--ht:#1864AB}
 [data-hc=p]{--hc:rgba(132,94,247,.3);--hb:#7048E8;--hbg:#F3F0FF;--ht:#5F3DC4}
 .mhl{position:absolute;z-index:2;pointer-events:none}
+/* 자료실 메모 창: 가운데 대신 PDF 왼쪽에 붙음 (PDF는 오른쪽으로 비켜서 가리지 않음) */
+.modal.pvdock{background:transparent;pointer-events:none;align-items:stretch;justify-content:flex-start;padding:0}
+.modal.pvdock .box{pointer-events:auto;width:380px;max-width:92vw;max-height:none;height:100%;border-radius:0 14px 14px 0;box-shadow:8px 0 28px rgba(20,30,60,.22);border-left:5px solid #2F9E44}
+.modal.pvdock .mb{flex:1}.modal.pvdock textarea{min-height:45vh}
+.ov.pv.mdock .body{padding-left:380px}
+@media (max-width:700px){.ov.pv.mdock .body{padding-left:0}}
+/* 내 메모(📝 단추·형광펜·「내 메모」 글자)는 끌어서 옮김 */
+.pvpages .mpin:not(.adm),.pvpages .mhl:not(.adm) .hr,.pvpages .mhl:not(.adm) .ulab{touch-action:none;cursor:grab}
+.pvpages .mdrag,.pvpages .mdrag *{cursor:grabbing!important;opacity:.85}
 .mhl.adm{--hc:rgba(224,123,42,.28);--hb:#E07B2A;--hbg:#FFF4E6;--ht:#B4530F}
 .mpin.adm{background:#FFE8CC;border-color:#E07B2A}
 .mhl .hr{position:absolute;display:block;background:var(--hc);mix-blend-mode:multiply;border-radius:3px;pointer-events:auto;cursor:pointer}
@@ -2058,9 +2067,40 @@ async function openViewer({fileId, title, type, extra, onClose}) {
   // 📝 메모: 누른 뒤 자료 글에 형광펜(초록)을 칠하고 '다 칠했어요' → 메모 쓰기 (교과서 분석과 같은 방식)
   $('#pvMemo', ov).onclick = () => PV.hl ? pvEndHl(true) : pvStartHl();
   $('.pvpages', ov).addEventListener('click', e => {
-    if (PV.hl) return;
+    if (PV.hl || Date.now() - (PV.dragged || 0) < 350) return;   // 방금 끌어서 옮긴 것은 창을 열지 않음
     const m = e.target.closest('.mpin, .mhl');
     if (m) pvOpenMemo(m.dataset.id);
+  });
+  // 내 메모 옮기기: 📝 단추·형광펜은 통째로, 「내 메모」 글자는 글자만 (같은 쪽 안에서). 조금만 움직이면 그냥 누른 것
+  $('.pvpages', ov).addEventListener('pointerdown', e => {
+    if (PV.hl || e.button > 0) return;
+    const el = e.target.closest('.mpin, .mhl'); if (!el || el.classList.contains('adm')) return;
+    const m = PV.ann.memos.find(x => x.id === el.dataset.id); if (!m) return;
+    const pg = el.closest('.pg'), r = pg.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, cl = (v, a, b) => Math.min(b, Math.max(a, v));
+    const onLab = !!e.target.closest('.ulab') && !!m.rects?.length;
+    const R0 = m.rects ? m.rects.map(q => ({...q})) : null, B0 = R0 ? hlBox(R0) : null, P0 = {x: m.x, y: m.y};
+    let L0 = m.lab ? {...m.lab} : null;
+    if (onLab && !L0) { const lr = e.target.closest('.ulab').getBoundingClientRect(); L0 = {x: (lr.left - r.left) / r.width, y: (lr.top - r.top) / r.height}; }
+    e.preventDefault();
+    let moved = false;
+    const mv = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+      moved = true; el.classList.add('mdrag');
+      const dx = (ev.clientX - sx) / r.width, dy = (ev.clientY - sy) / r.height;
+      if (onLab) { m.lab = {x: cl(L0.x + dx, 0, .97), y: cl(L0.y + dy, 0, .98)}; pvLabAt(el, m); return; }
+      if (R0) {
+        const ddx = cl(dx, -B0.x0, 1 - B0.x1), ddy = cl(dy, -B0.y0, 1 - B0.y1);
+        m.rects = R0.map(q => ({x0: q.x0 + ddx, y0: q.y0 + ddy, x1: q.x1 + ddx, y1: q.y1 + ddy}));
+        m.x = B0.x0 + ddx; m.y = B0.y0 + ddy;
+        if (L0) m.lab = {x: cl(L0.x + ddx, 0, .97), y: cl(L0.y + ddy, 0, .98)};
+        hlFill(el, m.rects, '내 메모'); pvLabAt(el, m);
+      } else { m.x = cl(P0.x + dx, 0, 1); m.y = cl(P0.y + dy, 0, 1); el.style.left = m.x * 100 + '%'; el.style.top = m.y * 100 + '%'; }
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (moved) { PV.dragged = Date.now(); pvSave(); pvMarks(); }
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
   $('.pvpages', ov).addEventListener('pointerdown', e => {
     if (!PV.hl) return;
@@ -2126,6 +2166,12 @@ function hlFill(el, R, label) {
   el.innerHTML = R.map(r => `<i class="hr" style="left:${(r.x0 - b.x0) / w * 100}%;top:${(r.y0 - b.y0) / h * 100}%;width:${(r.x1 - r.x0) / w * 100}%;height:${(r.y1 - r.y0) / h * 100}%"></i>`).join('')
     + (label ? `<span class="ulab" style="top:${(R[0].y0 - b.y0) / h * 100}%">${label}</span>` : '');
 }
+// 「내 메모」 글자를 따로 옮긴 자리(m.lab = 쪽 안의 비율)
+function pvLabAt(el, m) {
+  if (!m.lab || !m.rects?.length) return;
+  const b = hlBox(m.rects), w = Math.max(b.x1 - b.x0, 1e-4), h = Math.max(b.y1 - b.y0, 1e-4), l = $('.ulab', el);
+  if (l) Object.assign(l.style, {left: (m.lab.x - b.x0) / w * 100 + '%', top: (m.lab.y - b.y0) / h * 100 + '%', right: 'auto', transform: 'none', margin: '0'});
+}
 function pvStartHl() {
   pvEndHl(false);
   PV.hl = {page: null, rects: []}; PV.ov.classList.add('hling'); $('#pvMemo', PV.ov).classList.add('on');
@@ -2160,8 +2206,9 @@ function pvOpenMemo(id, isNew) {
   if (String(id).startsWith('adm:')) {   // 관리자 메모: 보기만
     const a = D.admMemos(PV.fileId).find(x => x.id === id); if (!a) return;
     PV.sel = id; pvMarks();
-    modal(`📝 관리자 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(a.page)}쪽</span>`, `<div style="white-space:pre-wrap;font-size:16px;line-height:1.6">${esc(a.text)}</div>`,
+    const bx = modal(`📝 관리자 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(a.page)}쪽</span>`, `<div style="white-space:pre-wrap;font-size:16px;line-height:1.6">${esc(a.text)}</div>`,
       [{label: '닫기', primary: true, onClick: () => { PV.sel = null; pvMarks(); }}]);
+    pvDock(bx);
     return;
   }
   const m = PV.ann.memos.find(x => x.id === id); if (!m) return;
@@ -2172,6 +2219,7 @@ function pvOpenMemo(id, isNew) {
     {label: '🗑 삭제', danger: true, onClick: () => { if (m.text.trim() && !confirm('이 메모를 삭제할까요?')) return false; drop(); }},
     {label: '완료', primary: true, onClick: () => { if (isNew && !m.text.trim()) drop(); else { PV.sel = null; pvMarks(); } }}
   ], box => {
+    pvDock(box);
     const ta = $('#mmTa', box); ta.oninput = () => { m.text = ta.value; pvSave(); }; setTimeout(() => ta.focus(), 30);
     // 이미 칠한 메모의 색 바꾸기
     const show = () => $$('.mcolrow .hcd', box).forEach(b => b.classList.toggle('on', b.dataset.mc === hcOf(m)));
@@ -2179,13 +2227,16 @@ function pvOpenMemo(id, isNew) {
     show();
   });
 }
+// 메모 창을 PDF 왼쪽에 붙이고 PDF를 오른쪽으로 비킴 (창이 닫히면 원래대로)
+function pvDock(box) { box.closest('.modal').classList.add('pvdock'); PV?.ov.classList.add('mdock'); }
+new MutationObserver(() => { if (PV?.ov) PV.ov.classList.toggle('mdock', !!$('#modalRoot .modal.pvdock')); }).observe($('#modalRoot'), {childList: true});
 function pvMarks() {
   $$('.mpin, .mhl:not(.tmp), .ribbon', PV.ov).forEach(x => x.remove());
   for (const m of PV.ann.memos) {
     const d = PV.rows[m.page]; if (!d) continue;
     if (m.rects?.length) {   // 형광펜 메모
       const el = document.createElement('div'); el.className = `mhl${PV.sel === m.id ? ' sel' : ''}`; el.dataset.id = m.id; el.dataset.hc = hcOf(m); el.title = m.text.slice(0, 80);
-      hlFill(el, m.rects, '내 메모'); d.appendChild(el);
+      hlFill(el, m.rects, '내 메모'); pvLabAt(el, m); d.appendChild(el);
     } else d.insertAdjacentHTML('beforeend', `<div class="mpin ${PV.sel === m.id ? 'sel' : ''}" data-id="${esc(m.id)}" style="left:${m.x * 100}%;top:${m.y * 100}%" title="${esc(m.text.slice(0, 80))}">📝</div>`);
   }
   for (const m of D.admMemos(PV.fileId)) {   // 관리자 메모 (읽기만)
