@@ -650,7 +650,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 /* 자료실 메모 창: 가운데 대신 PDF 왼쪽에 붙음 (PDF는 오른쪽으로 비켜서 가리지 않음) */
 .modal.pvdock{background:transparent;pointer-events:none;align-items:stretch;justify-content:flex-start;padding:0}
 .modal.pvdock .box{pointer-events:auto;width:380px;max-width:92vw;max-height:none;height:100%;border-radius:0 14px 14px 0;box-shadow:8px 0 28px rgba(20,30,60,.22);border-left:5px solid #2F9E44}
-.modal.pvdock .mb{flex:1}.modal.pvdock textarea{min-height:45vh}
+.modal.pvdock .mb{flex:1;display:flex;flex-direction:column;min-height:0}.modal.pvdock textarea{flex:1 1 auto;min-height:60vh;resize:vertical}   /* 내 메모 칸: 창 아래 끝까지 길게 */
 .ov.pv.mdock .body{padding-left:380px}
 @media (max-width:700px){.ov.pv.mdock .body{padding-left:0}}
 /* 내 메모(📝 단추·형광펜·「내 메모」 글자)는 끌어서 옮김 */
