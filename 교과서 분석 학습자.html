@@ -866,6 +866,7 @@ body.docking .pad{display:none}
         <button class="tool" data-type="memo" title="누른 뒤 교과서 글에 형광펜을 칠하세요">📝<span>메모</span></button>
         <button class="tool" data-type="mc" title="누른 뒤 교과서 글에 형광펜을 칠하세요">⚠️<span>오개념</span></button>
         <div class="hcsec"><div class="hcl">메모 형광펜 색</div><div class="hcols" id="hcPen"></div></div>
+        <div class="hcsec"><div class="hcl">색만 보기</div><button class="hcall on" data-only="">전체</button><div class="hcols" id="hcOnly"></div></div>
       </div>
     </div>
     <aside class="panel" id="panel"></aside>
@@ -1952,7 +1953,7 @@ function addItemAt(type, page, x, y, rects) {
   let s = suAtPage(page) || sorted()[0];
   if (!s) { s = newSu('내 노트', 1); S.data.subunits.push(s); }
   const it = newItem(type); it.mine = true; it.pos = rects ? {page, x, y, rects} : {page, x, y};
-  if (type === 'memo') it.color = S.pen;   // 고른 형광펜 색
+  if (type === 'memo') { it.color = S.pen; if (S.only && S.only !== S.pen) { S.only = null; hcUi(); } }   // 고른 형광펜 색 · 다른 색만 보던 중이면 전체로
   S.editPage = page;
   s[TYPES[type].list].push(it); saveData();
   S.sel = s.id; S.selItem = it.id; refreshAll();
@@ -2118,7 +2119,7 @@ const hcName = c => lsGet('tbl:hcname', {})[c] || HC.find(x => x[0] === c)?.[1] 
 const HC_DOTS = k => HC.map(([c]) => `<button type="button" class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button>`).join('');
 // 메모 형광펜 색: 동그라미 밑에 이름 (더블클릭하면 이름 바꾸기)
 const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${esc(c)}" data-pen="${esc(c)}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${esc(c)}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('');
-function hcDraw() { $('#hcPen').innerHTML = HC_PEN(); hcUi(); }
+function hcDraw() { $('#hcPen').innerHTML = HC_PEN(); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi(); }
 function hcRename(c) {
   const def = HC.find(x => x[0] === c)[1];
   modal('🖍 형광펜 이름', `<input type="text" id="hcNm" value="${esc(hcName(c))}" maxlength="12" placeholder="${esc(def)}" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
@@ -2131,18 +2132,25 @@ function hcRename(c) {
     }}
   ], box => { const i = box.querySelector('#hcNm'); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) box.querySelector('.mf .primary').click(); }; });
 }
-S.pen = hcOf(lsGet('tbl:pen', 'g'));
-const hcShown = () => true;
+S.pen = hcOf(lsGet('tbl:pen', 'g')); S.only = null;
+// 색만 보기: 그 색으로 칠한 내 메모만 남기고 나머지 표시는 숨김
+const hcShown = x => !S.only || (x.type === 'memo' && x.it.mine && hcOf(x.it.color) === S.only && hlRects(x.it.pos));
 function hcUi() {
   document.querySelectorAll('#hcPen .hcd').forEach(b => b.classList.toggle('on', b.dataset.pen === S.pen));
+  document.querySelectorAll('#palette [data-only]').forEach(b => b.classList.toggle('on', b.dataset.only === (S.only || '')));
 }
 hcDraw();
 $('#hcPen').addEventListener('dblclick', e => { const n = e.target.closest('[data-hcn]'); if (n) { e.preventDefault(); hcRename(n.dataset.hcn); } });
 $('#palette').addEventListener('click', e => {
-  const pen = e.target.closest('[data-pen]')?.dataset.pen;
+  const pen = e.target.closest('[data-pen]')?.dataset.pen, only = e.target.closest('[data-only]');
   if (pen) {   // 색을 고르면 바로 메모 형광펜 시작 (칠하는 중이면 색만 바꿈)
     S.pen = pen; lsSet('tbl:pen', pen); hcUi();
     if (S.hl?.type === 'memo') drawHlTmp(); else if (!S.hl) startHl('memo');
+  }
+  if (only) {
+    S.only = only.dataset.only && S.only !== only.dataset.only ? only.dataset.only : null;   // 같은 색을 한 번 더 누르면 전체
+    hcUi(); renderPins();
+    if (S.only) { const nm = hcName(S.only), n = allItems().filter(x => x.it.pos && hcShown(x)).length; toast(n ? `${nm} 메모 ${n}개만 보여요` : `${nm} 메모가 없어요`); }
   }
 });
 function startHl(type) {
