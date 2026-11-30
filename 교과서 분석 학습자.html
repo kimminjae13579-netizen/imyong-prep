@@ -1761,7 +1761,7 @@ $('#viewer').addEventListener('scroll', () => {
     const v = $('#viewer'); const mid = v.scrollTop + v.clientHeight * 0.35;
     let lo = 1, hi = S.pageEls.length - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (S.pageEls[m].offsetTop <= mid) lo = m; else hi = m - 1; }
-    if (lo !== S.cur) { S.cur = lo; $('#pageJump').value = lo; markHere(); $('#bmBtn').classList.toggle('on', S.bms.some(m => m.page === lo)); }
+    if (lo !== S.cur) { S.cur = lo; if (S.key) lsSet(lastKey(S.key), lo); $('#pageJump').value = lo; markHere(); $('#bmBtn').classList.toggle('on', S.bms.some(m => m.page === lo)); }
   });
 });
 

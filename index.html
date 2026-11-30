@@ -2041,7 +2041,7 @@ async function openViewer({fileId, title, type, extra, onClose}) {
   }
   $('#pvTotal', ov).textContent = PV.n;
   pvBuild();
-  const last = lsGet('pvLast:' + fileId, 1); if (last > 1) setTimeout(() => pvGo(last, false), 50);
+  const last = Math.min(pvLastGet(fileId), PV.n); if (last > 1) setTimeout(() => pvGo(last, false), 50);
   pvSide();
 
   ov.addEventListener('click', e => {
@@ -2129,7 +2129,7 @@ async function openViewer({fileId, title, type, extra, onClose}) {
   view.addEventListener('scroll', () => {
     const mid = view.scrollTop + view.clientHeight * .35; let k = 1;
     for (let i = 1; i < PV.rows.length; i++) if (PV.rows[i].offsetTop <= mid) k = i; else break;
-    if (k !== PV.cur) { PV.cur = k; $('#pvPage', ov).value = k; $('#pvBm', ov).classList.toggle('on', PV.ann.bms.some(b => b.page === k)); }
+    if (k !== PV.cur) { PV.cur = k; pvLastSet(PV.fileId, k); $('#pvPage', ov).value = k; $('#pvBm', ov).classList.toggle('on', PV.ann.bms.some(b => b.page === k)); }
   });
 }
 function pvBuild() {
@@ -2272,10 +2272,14 @@ function pvRenameBm(b) {
     {label: '취소'}, {label: '저장', primary: true, onClick: box => { b.title = $('#bmN', box).value.trim() || b.title; pvSave(); pvSide(); pvMarks(); }}
   ], box => { const i = $('#bmN', box); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('.mf .primary', box).click(); }; });
 }
+/* 마지막으로 본 쪽: 각자 컴퓨터에만 ('imyui:pvLast:<자료>', 스터디와 맞추지 않음 → 스터디원끼리 서로 덮어쓰지 않음)
+   쪽을 넘길 때마다 기억해서 창·탭을 그냥 닫아도 그 쪽으로 다시 열림. 예전에 기억한 'imy:pvLast:'도 이어받음 */
+const pvLastGet = id => { try { return +localStorage.getItem('imyui:pvLast:' + id) || lsGet('pvLast:' + id, 1) || 1; } catch { return 1; } };
+const pvLastSet = (id, n) => { try { localStorage.setItem('imyui:pvLast:' + id, String(n)); } catch {} };
 function pvClose() {
   if (!PV) return;
   pvEndHl(false); PV.pad.flush();
-  lsSet('pvLast:' + PV.fileId, PV.cur);
+  pvLastSet(PV.fileId, PV.cur);
   PV.obs?.disconnect(); PV.pdf?.destroy(); if (PV.img) URL.revokeObjectURL(PV.img);
   PV.ov.remove(); document.body.style.overflow = '';
   const cb = PV.onClose; PV = null; cb && cb();
