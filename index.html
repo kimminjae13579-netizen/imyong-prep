@@ -651,7 +651,7 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 /* 자료실 메모 창: 가운데 대신 PDF 왼쪽에 붙음 (PDF는 오른쪽으로 비켜서 가리지 않음) */
 .modal.pvdock{background:transparent;pointer-events:none;align-items:stretch;justify-content:flex-start;padding:0}
 .modal.pvdock .box{pointer-events:auto;width:380px;max-width:92vw;max-height:none;height:100%;border-radius:0 14px 14px 0;box-shadow:8px 0 28px rgba(20,30,60,.22);border-left:5px solid #2F9E44}
-.modal.pvdock .mb{flex:1;display:flex;flex-direction:column;min-height:0}.modal.pvdock textarea{flex:1 1 auto;min-height:60vh;resize:vertical}   /* 내 메모 칸: 창 아래 끝까지 길게 */
+.modal.pvdock .mb{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}.modal.pvdock textarea{flex:1 1 auto;min-height:60vh;resize:vertical}   /* 내 메모 칸: 창 아래 끝까지 길게 */
 .ov.pv.mdock .body{padding-left:380px}
 @media (max-width:700px){.ov.pv.mdock .body{padding-left:0}}
 /* 내 메모(📝 단추·형광펜·「내 메모」 글자)는 끌어서 옮김 */
@@ -675,6 +675,14 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .mcolrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--sub);font-weight:700}
 .mlink{color:#1C7ED6;text-decoration:underline;word-break:break-all}.mlink:hover{color:#1864AB}
 .mlinks{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}.mlinks:empty{display:none}.mlinks .mlink{font-weight:400}
+/* 내 메모 그림: 쓰는 칸 아래 작은 그림들 (누르면 크게, ✕로 빼기) */
+.mpics{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.mpics:empty{display:none}
+.mpic{position:relative;width:96px;height:96px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#F5F8F6;cursor:zoom-in}
+.mpic img{width:100%;height:100%;object-fit:cover;display:block}
+.mpic button{position:absolute;top:3px;right:3px;width:24px;height:24px;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:13px;line-height:24px;padding:0;cursor:pointer}
+.mpicbar{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--sub)}
+.mpicbig{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:20px}
+.mpicbig img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
 .mcolrow .hcd{width:30px;height:30px}
 .pv.hling .pg{cursor:crosshair;touch-action:none}
 .pv.hling .mhl:not(.tmp),.pv.hling .mpin{pointer-events:none;opacity:.55}
@@ -2265,19 +2273,69 @@ function pvOpenMemo(id, isNew) {
   }
   const m = PV.ann.memos.find(x => x.id === id); if (!m) return;
   PV.sel = id; pvMarks();
-  const drop = () => { PV.ann.memos = PV.ann.memos.filter(x => x !== m); PV.sel = null; pvSave(); pvMarks(); };
+  const drop = () => { PV.ann.memos = PV.ann.memos.filter(x => x !== m); (m.pics || []).forEach(id => blobDel('img:' + id).catch(() => {})); PV.sel = null; pvSave(); pvMarks(); };
   const colRow = m.rects?.length ? `<div class="mcolrow">형광펜 색 ${HC_DOTS('mc')}</div>` : '';
   modal(`📝 내 메모 <span style="font-weight:400;font-size:14px;color:var(--sub)">${esc(m.page)}쪽</span>`, `${colRow}<textarea id="mmTa" rows="9" style="width:100%;font-size:16px;line-height:1.6" placeholder="메모를 써 주세요. 인터넷 주소(https://…)를 쓰면 아래에 누를 수 있는 링크가 생겨요.">${esc(m.text)}</textarea><div class="mlinks" id="mmLinks">${linksHtml(m.text)}</div>`, [
-    {label: '🗑 삭제', danger: true, onClick: () => { if (m.text.trim() && !confirm('이 메모를 삭제할까요?')) return false; drop(); }},
-    {label: '완료', primary: true, onClick: () => { if (isNew && !m.text.trim()) drop(); else { PV.sel = null; pvMarks(); } }}
+    {label: '🗑 삭제', danger: true, onClick: () => { if ((m.text.trim() || m.pics?.length) && !confirm('이 메모를 삭제할까요?')) return false; drop(); }},
+    {label: '완료', primary: true, onClick: () => { if (isNew && !m.text.trim() && !m.pics?.length) drop(); else { PV.sel = null; pvMarks(); } }}
   ], box => {
     pvDock(box);
     const ta = $('#mmTa', box); ta.oninput = () => { m.text = ta.value; pvSave(); $('#mmLinks', box).innerHTML = linksHtml(ta.value); }; setTimeout(() => ta.focus(), 30);
+    memoPics(box, $('.mb', box), m, pvSave, ta);
     // 이미 칠한 메모의 색 바꾸기
     const show = () => $$('.mcolrow .hcd', box).forEach(b => b.classList.toggle('on', b.dataset.mc === hcOf(m)));
     $$('.mcolrow .hcd', box).forEach(b => b.onclick = () => { m.color = b.dataset.mc; pvSave(); pvMarks(); show(); });
     show();
   });
+}
+/* 내 메모 그림: 그림 파일은 'img:<id>'로 큰 파일 저장소(이 컴퓨터 + 스터디 저장소)에, 메모에는 id만 (m.pics)
+   너무 큰 사진은 긴 변 1600점 JPEG로 줄여서 넣음 (저장 공간 아끼기). 붙여넣기(Ctrl+V)도 됨 */
+async function picShrink(f) {
+  if (!/^image\/(jpeg|png|webp|bmp)$/.test(f.type) || f.size < 400e3) return f;
+  try {
+    const bm = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return b && b.size < f.size ? b : f;
+  } catch { return f; }
+}
+function picBig(url) {
+  const d = document.createElement('div'); d.className = 'mpicbig'; d.innerHTML = `<img src="${esc(url)}" alt="">`;
+  d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+// 메모 쓰는 창에 그림 칸 붙이기: wrap = 그림을 넣을 곳, m = 메모(m.pics), save = 저장 함수
+function memoPics(box, wrap, m, save, ta) {
+  const urls = {};
+  wrap.insertAdjacentHTML('beforeend', `<div class="mpics"></div><div class="mpicbar"><button type="button" class="btn small mpicadd">🖼 그림 넣기</button><span>그림을 복사해서 메모 칸에 붙여넣어도(Ctrl+V) 돼요</span><input type="file" accept="image/*" multiple hidden></div>`);
+  const list = wrap.querySelector('.mpics'), inp = wrap.querySelector('.mpicbar input');
+  const draw = async () => {
+    const ids = m.pics || [];
+    for (const id of ids) if (!urls[id]) { const b = await blobGet('img:' + id).catch(() => null); urls[id] = b ? URL.createObjectURL(b) : ''; }
+    list.innerHTML = ids.map(id => `<div class="mpic" data-id="${esc(id)}">${urls[id] ? `<img src="${esc(urls[id])}" alt="메모 그림">` : ''}<button type="button" title="그림 빼기" aria-label="그림 빼기">✕</button></div>`).join('');
+  };
+  const add = async files => {
+    let n = 0;
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      const id = uid(), b = await picShrink(f);
+      await blobPut('img:' + id, b); urls[id] = URL.createObjectURL(b);
+      m.pics = [...(m.pics || []), id]; n++;
+    }
+    if (n) { save(); draw(); }
+  };
+  wrap.querySelector('.mpicadd').onclick = () => inp.click();
+  inp.onchange = () => { add([...inp.files]); inp.value = ''; };
+  ta?.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (fs.length) { e.preventDefault(); add(fs); } });
+  list.onclick = e => {
+    const p = e.target.closest('.mpic'); if (!p) return;
+    if (e.target.closest('button')) {
+      if (!confirm('이 그림을 메모에서 뺄까요?')) return;
+      m.pics = (m.pics || []).filter(x => x !== p.dataset.id); blobDel('img:' + p.dataset.id).catch(() => {}); save(); draw(); return;
+    }
+    if (urls[p.dataset.id]) picBig(urls[p.dataset.id]);
+  };
+  draw();
 }
 // 메모 창을 PDF 왼쪽에 붙이고 PDF를 오른쪽으로 비킴 (창이 닫히면 원래대로)
 function pvDock(box) { box.closest('.modal').classList.add('pvdock'); PV?.ov.classList.add('mdock'); }
