@@ -861,15 +861,16 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 /* 첫 화면: 오른쪽 위 일정 · 오른쪽 아래 Q&A */
 
 /* 일정: 2026.12 ~ 2027.1 달력 */
-/* 타이머: 빨간 아날로그 타이머 (빨간 부분 = 남은 시간, 판을 눌러 끌면 시간 정하기) */
+/* 타이머: 숫자만 크게 (빨간 숫자), 시작을 누르면 5초 뒤에 시작 */
 .tile.timer{background:#FDE7E4;color:#9B1C12;border-color:#F4C4BD}
 .tile.timer:hover{border-color:#E8796B;background:#FBDAD5}
-.tmwrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding-bottom:20px}
-.tmdial{width:min(84vw,62vh,440px);aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;filter:drop-shadow(0 10px 22px rgba(120,20,10,.22))}
-.tmdial text{font-family:var(--sans,sans-serif);font-weight:700;fill:#3A2A28}
-.tmdial.done .tmsec{animation:tmblink .6s steps(2) 6}
+.tmwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
+.tmlab{min-height:1.6em;font-size:clamp(18px,2.6vw,26px);font-weight:700;color:var(--sub)}
+.tmnum{border:none;background:none;padding:0 .1em;font-family:var(--sans);font-size:min(25vw,46vh);font-weight:800;color:#D62828;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em;cursor:pointer;border-radius:16px}
+.tmnum:hover{background:#FDF0EE}
+.tmnum.cd{color:#E8796B}
+.tmnum.done{animation:tmblink .6s steps(2) 6}
 @keyframes tmblink{50%{opacity:.15}}
-.tmnum{font-family:var(--serif);font-size:clamp(40px,8vw,58px);font-weight:700;color:#B3261E;font-variant-numeric:tabular-nums;line-height:1}
 .tmrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .tmrow .btn{min-width:96px;min-height:48px;font-size:17px}
 .tmrow .tmpre.on{background:#D62828;border-color:#D62828;color:#fff}
@@ -2770,104 +2771,77 @@ function renderSched() {
   $$('.cday[data-d]').forEach(c => c.onclick = e => { if (!e.target.closest('.ev')) editEv(null, c.dataset.d); });
   $$('.ev').forEach(calDrag);
 }
-/* ---------- 타이머: 빨간 아날로그 타이머 ----------
-   15분·20분 단추, 또는 판을 눌러 끌어서 직접 0~60분. 빨간 부분이 남은 시간 (숫자는 시계 반대 방향).
+/* ---------- 타이머: 숫자만 크게 ----------
+   15분·20분 단추, 또는 큰 숫자를 눌러 분을 직접 적기 (1~180분). 「시작」을 누르면 5초를 센 뒤에 시작.
    다른 화면으로 가도 계속 가고, 끝나면 삐삐 소리 + 알림. 마지막으로 고른 시간은 이 컴퓨터에 기억 ('imyui:timerMin') */
-const TM = {total: 0, left: 0, endAt: 0, iv: 0};
+const TM = {total: 0, left: 0, endAt: 0, cdAt: 0, iv: 0};
 (() => { let m = 15; try { m = +localStorage.getItem('imyui:timerMin') || 15; } catch {} TM.total = TM.left = m * 60000; })();
 const tmLeft = () => TM.endAt ? Math.max(0, TM.endAt - Date.now()) : TM.left;
+function tmStop() { clearInterval(TM.iv); TM.cdAt = 0; $('.tmnum')?.classList.remove('done'); }
 function tmSet(min) {
-  min = Math.max(0, Math.min(60, Math.round(min)));
-  TM.endAt = 0; TM.total = TM.left = min * 60000;
+  min = Math.max(1, Math.min(180, Math.round(min)));
+  tmStop(); TM.endAt = 0; TM.total = TM.left = min * 60000;
   try { localStorage.setItem('imyui:timerMin', String(min)); } catch {}
   tmDraw();
 }
 function tmStart() {
-  if (TM.endAt) { TM.left = tmLeft(); TM.endAt = 0; }   // 멈춤
-  else { if (TM.left <= 0) TM.left = TM.total; if (TM.left <= 0) return toast('판을 끌거나 15분·20분을 골라 주세요'); TM.endAt = Date.now() + TM.left; }
-  clearInterval(TM.iv); if (TM.endAt) TM.iv = setInterval(tmTick, 200);
+  $('.tmnum')?.classList.remove('done');
+  if (TM.endAt) { TM.left = tmLeft(); TM.endAt = 0; clearInterval(TM.iv); }   // 멈춤
+  else if (TM.cdAt) { TM.cdAt = 0; clearInterval(TM.iv); }                      // 세는 중에 누르면 취소
+  else { if (TM.left <= 0) TM.left = TM.total; TM.cdAt = Date.now() + 5000; clearInterval(TM.iv); TM.iv = setInterval(tmTick, 100); }
   tmDraw();
 }
 function tmTick() {
-  if (TM.endAt && Date.now() >= TM.endAt) {
+  const now = Date.now();
+  if (TM.cdAt && now >= TM.cdAt) { TM.endAt = TM.cdAt + TM.left; TM.cdAt = 0; tmBeep(1); }
+  if (TM.endAt && now >= TM.endAt) {
     TM.endAt = 0; TM.left = 0; clearInterval(TM.iv);
-    tmBeep(); toast('⏰ 타이머가 끝났어요');
-    $('.tmdial')?.classList.add('done');
+    tmBeep(3); toast('⏰ 타이머가 끝났어요');
+    $('.tmnum')?.classList.add('done');
   }
   tmDraw();
 }
-function tmBeep() {
+function tmBeep(n) {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < n * 3; i++) {
       const t = ac.currentTime + Math.floor(i / 3) * 0.9 + (i % 3) * 0.2, o = ac.createOscillator(), g = ac.createGain();
       o.type = 'square'; o.frequency.value = 1320; g.gain.setValueAtTime(0.12, t); g.gain.setValueAtTime(0, t + 0.12);
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.13);
     }
-    setTimeout(() => ac.close(), 3500);
+    setTimeout(() => ac.close(), n * 900 + 500);
   } catch {}
 }
-// 점(각도: 12시에서 시계 반대 방향으로 잰 도)
-const tmPt = (deg, r) => { const a = deg * Math.PI / 180; return [(-Math.sin(a) * r).toFixed(2), (-Math.cos(a) * r).toFixed(2)]; };
-function tmSector(ms) {
-  const deg = Math.min(360, ms / 3600000 * 360), R = 74;
-  if (deg <= 0.05) return '';
-  if (deg >= 359.95) return `<circle class="tmsec" r="${R}" fill="#D62828"/>`;
-  const [x, y] = tmPt(deg, R);
-  return `<path class="tmsec" d="M0 0L0 ${-R}A${R} ${R} 0 ${deg > 180 ? 1 : 0} 0 ${x} ${y}Z" fill="#D62828"/>`;
-}
-function tmFace() {
-  let s = '';
-  for (let i = 0; i < 60; i++) {
-    const big = i % 5 === 0, [x1, y1] = tmPt(i * 6, big ? 75 : 79), [x2, y2] = tmPt(i * 6, 85);
-    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3A2A28" stroke-width="${big ? 2.4 : 1}" stroke-linecap="round"/>`;
-    if (big) { const [x, y] = tmPt(i * 6, 96); s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="13">${i}</text>`; }
-  }
-  return s;
-}
 function tmDraw() {
-  const dial = $('.tmdial'); if (!dial) return;
-  const ms = tmLeft(), sec = Math.ceil(ms / 1000);
-  $('.tmsecg', dial).innerHTML = tmSector(ms);
-  const [hx, hy] = tmPt(Math.min(360, ms / 3600000 * 360), 66);
-  $('.tmhand', dial).setAttribute('x2', hx); $('.tmhand', dial).setAttribute('y2', hy);
-  $('.tmnum').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-  const go = $('.tmgo'); go.textContent = TM.endAt ? '⏸ 멈춤' : (ms > 0 && ms < TM.total ? '▶ 이어서' : '▶ 시작');
-  $$('.tmpre').forEach(b => b.classList.toggle('on', !TM.endAt && ms === TM.total && TM.total === +b.dataset.m * 60000));
+  const num = $('.tmnum'); if (!num) return;
+  const ms = tmLeft(), sec = Math.ceil(ms / 1000), cd = TM.cdAt ? Math.ceil((TM.cdAt - Date.now()) / 1000) : 0;
+  num.textContent = cd ? String(cd) : `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  num.classList.toggle('cd', !!cd);
+  $('.tmlab').textContent = cd ? '곧 시작해요…' : (TM.endAt ? '' : (ms <= 0 ? '끝!' : ''));
+  $('.tmgo').textContent = TM.endAt ? '⏸ 멈춤' : TM.cdAt ? '✕ 취소' : (ms > 0 && ms < TM.total ? '▶ 이어서' : '▶ 시작');
+  $$('.tmpre').forEach(b => b.classList.toggle('on', !TM.endAt && !TM.cdAt && ms === TM.total && TM.total === +b.dataset.m * 60000));
+}
+function tmAsk() {
+  if (TM.endAt || TM.cdAt) return;
+  modal('⏱ 시간 정하기', `<label style="display:flex;align-items:center;gap:10px;font-size:18px"><input type="number" id="tmMin" min="1" max="180" value="${esc(Math.round(TM.total / 60000))}" style="width:7em;font-size:22px;padding:8px 12px;border:1px solid var(--line);border-radius:8px"> 분</label>`, [
+    {label: '취소'},
+    {label: '정하기', primary: true, onClick: box => { const v = +box.querySelector('#tmMin').value; if (!(v >= 1)) { toast('1분 이상으로 적어 주세요'); return false; } tmSet(v); }}
+  ], box => { const i = box.querySelector('#tmMin'); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) box.querySelector('.mf .primary').click(); }; });
 }
 function renderTimer() {
   app().innerHTML = `<div class="lhead"><h1 class="h1">타이머</h1></div>
     <div class="tmwrap">
-      <svg class="tmdial" viewBox="-120 -120 240 240" role="img" aria-label="아날로그 타이머">
-        <circle r="118" fill="#D62828"/><circle r="118" fill="none" stroke="#9E1B1B" stroke-width="3"/>
-        <circle r="108" fill="#FFFDFB"/>
-        ${tmFace()}
-        <g class="tmsecg"></g>
-        <line class="tmhand" x1="0" y1="0" x2="0" y2="-66" stroke="#7A1010" stroke-width="2.5" stroke-linecap="round"/>
-        <circle r="14" fill="#B71F1F"/><circle r="14" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><circle cx="-4" cy="-4" r="4" fill="#fff" fill-opacity=".45"/>
-      </svg>
-      <div class="tmnum">00:00</div>
-      <div class="tmrow"><button class="btn tmpre" data-m="15">15분</button><button class="btn tmpre" data-m="20">20분</button></div>
+      <div class="tmlab"></div>
+      <button class="tmnum" title="눌러서 시간(분)을 직접 정하기">00:00</button>
+      <div class="tmrow"><button class="btn tmpre" data-m="15">15분</button><button class="btn tmpre" data-m="20">20분</button><button class="btn tmown">✏️ 직접 정하기</button></div>
       <div class="tmrow"><button class="btn tmgo">▶ 시작</button><button class="btn tmreset">↺ 처음으로</button></div>
-      <p class="tmhint">빨간 판을 눌러 끌면 1분 단위로 직접 맞출 수 있어요 (최대 60분). 다른 화면으로 가도 타이머는 계속 가요.</p>
+      <p class="tmhint">「시작」을 누르면 5초를 센 뒤에 시작해요. 큰 숫자를 눌러도 시간을 직접 정할 수 있어요. 다른 화면으로 가도 타이머는 계속 가요.</p>
     </div>`;
-  const dial = $('.tmdial');
-  $$('.tmpre').forEach(b => b.onclick = () => { clearInterval(TM.iv); dial.classList.remove('done'); tmSet(+b.dataset.m); });
-  $('.tmgo').onclick = () => { dial.classList.remove('done'); tmStart(); };
-  $('.tmreset').onclick = () => { clearInterval(TM.iv); dial.classList.remove('done'); tmSet(TM.total / 60000); };
-  // 판을 눌러 끌기: 12시에서 시계 반대 방향 각도 → 분 (60분 근처에서 넘어가면 0이 아니라 60으로)
-  let last = TM.total / 60000;
-  const at = e => {
-    const r = dial.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
-    let deg = Math.atan2(-x, -y) * 180 / Math.PI; if (deg < 0) deg += 360;
-    let m = Math.round(deg / 6); if (m >= 60 || (m <= 5 && last >= 50)) m = 60; if (m >= 55 && last <= 5) m = 0;
-    last = m; clearInterval(TM.iv); dial.classList.remove('done'); tmSet(m);
-  };
-  dial.onpointerdown = e => {
-    e.preventDefault(); last = tmLeft() / 60000; at(e);
-    const mv = ev => at(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  };
+  $$('.tmpre').forEach(b => b.onclick = () => tmSet(+b.dataset.m));
+  $('.tmown').onclick = $('.tmnum').onclick = tmAsk;
+  $('.tmgo').onclick = tmStart;
+  $('.tmreset').onclick = () => tmSet(TM.total / 60000);
+  if (TM.endAt || TM.cdAt) { clearInterval(TM.iv); TM.iv = setInterval(tmTick, 100); }
   tmDraw();
 }
 // 일정 끌어 옮기기 (마우스·터치 모두): 조금 움직이면 끌기, 그냥 떼면 고치기
