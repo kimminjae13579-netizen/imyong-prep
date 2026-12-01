@@ -1820,9 +1820,10 @@ function renderLib(fid = null) {
     ${D.docs.length ? `<div class="libq"><input type="search" id="libQ" placeholder="🔍 ${fid ? '이 폴더에서' : '자료실 전체에서'} 제목 찾기" value="${esc(LIB_Q)}" aria-label="자료 제목 찾기"></div>` : ''}
     <div id="libList">${folds}
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
-      const a = D.ann(d.id);
+      // 쪽 수·메모 수·책갈피 수는 보이지 않음 (찾기 결과의 폴더 이름, 한글 파일 표시만)
+      const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
       return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
-        <div class="mt">${q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))} · ` : ''}${d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : `${esc(d.pages)}쪽`}${a.memos.length ? ` · 📝 ${a.memos.length}` : ''}${a.bms.length ? ` · 🔖 ${a.bms.length}` : ''}</div>
+        ${mt ? `<div class="mt">${mt}</div>` : ''}
         <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
     }).join('')}</div>`
