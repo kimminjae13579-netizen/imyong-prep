@@ -132,7 +132,7 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .doc .del{position:absolute;top:8px;right:6px}
-.doc .dl{position:absolute;top:8px;right:46px}
+.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:86px}
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
 
@@ -1870,7 +1870,7 @@ function renderLib(fid = null) {
       const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
       return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
         ${mt ? `<div class="mt">${mt}</div>` : ''}
-        <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>
+        <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
     }).join('')}</div>`
     : q ? `<div class="empty"><span class="ic">🔍</span>'${esc(LIB_Q)}'이(가) 들어간 자료가 없어요.</div>`
@@ -1888,6 +1888,7 @@ function renderLib(fid = null) {
   $$('.doc').forEach(c => c.onclick = async e => {
     const d = D.docs.find(x => x.id === c.dataset.id);
     if (e.target.closest('.dl')) return libDownload(d);
+    if (e.target.closest('.snd')) return libSend(d);
     if (e.target.closest('.del')) {
       if (!confirm(`'${d.title}'을(를) 삭제할까요?`)) return;
       D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); D.dropAnn(d.id);
@@ -1919,6 +1920,26 @@ function editLibFolder(f) {
       else { all.find(y => y.id === f.id).name = name; D.libFolders = all; route(); }
     }}
   ], box => { const i = $('#fName', box); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('.mf .primary', box).click(); }; });
+}
+// 관리자: 이 자료(PDF + 내 형광펜 메모)를 다른 스터디로 보내기 (복사, 다시 보내면 고친 메모로 덮어씀)
+async function libSend(d) {
+  if (gdWaiting()) { toast('먼저 저장하는 중이에요…'); await gdSync(); }
+  let j; try { j = await apiJ('/admin/teams', undefined, 'GET'); } catch (e) { return toast(e.message); }
+  const T = (j.teams || []).filter(t => !t.deleted && t.id !== GD.team).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+  if (!T.length) return toast('보낼 다른 스터디가 없어요.');
+  modal('📤 다른 스터디로 보내기', `<p style="margin:0 0 10px">'<b>${esc(d.title)}</b>'의 PDF와 관리자 형광펜 메모(글이 있는 것)를 고른 스터디의 자료실에 넣어요. 메모를 고친 뒤 다시 보내면 새 메모로 바뀌어요.</p>
+    <label style="display:block;margin-bottom:6px;font-weight:700"><input type="checkbox" id="sdAll"> 모두 고르기</label>
+    <div style="max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 12px">${T.map(t => `<label style="display:block;padding:4px 0"><input type="checkbox" class="sdT" value="${esc(t.id)}"> ${esc(t.name)} <small style="color:var(--sub)">· ${esc(t.members)}명</small></label>`).join('')}</div>`, [
+    {label: '취소'},
+    {label: '보내기', primary: true, onClick: async box => {
+      const to = $$('.sdT:checked', box).map(x => x.value); if (!to.length) { toast('보낼 스터디를 골라 주세요'); return false; }
+      $('.mf .primary', box).disabled = true; toast('보내는 중…');
+      try {
+        const r = await apiJ('/admin/send-doc', {from: GD.team, doc: d.id, to});
+        toast(r.bad.length ? `${r.done.length}곳에 보냈고, 보내지 못한 곳이 있어요.` : `${r.done.length}곳에 보냈어요: ${r.done.join(', ')}`);
+      } catch (e) { toast(e.message); $('.mf .primary', box).disabled = false; return false; }
+    }}
+  ], box => { $('#sdAll', box).onchange = e => $$('.sdT', box).forEach(x => x.checked = e.target.checked); });
 }
 // 자료 내려받기 (PDF·한글 파일 모두, 올린 이름 그대로)
 async function libDownload(d) {

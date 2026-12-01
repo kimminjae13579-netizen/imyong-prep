@@ -72,6 +72,7 @@ async function handle(req, env) {
   if (p[0] === 'req') return requests(req, env, me, p.slice(1));
   if (p[0] === 'msg') return messages(req, env, me, p.slice(1));
   if (p[0] === 'admin' && p[1] === 'teams' && m === 'GET' && !p[2]) return adminTeams(env, me);
+  if (p[0] === 'admin' && p[1] === 'send-doc' && m === 'POST') return sendDoc(req, env, me);
   if (p[0] === 'admin' && p[1] === 'teams' && p[2]) return adminTrash(req, env, me, p[2], p[3] || '');
   if (p[0] === 'teams' && m === 'POST' && p.length === 1) return createTeam(req, env, me);
   if (p[0] === 'join' && m === 'POST') return joinTeam(req, env, me);
@@ -579,6 +580,43 @@ async function qna(req, env, me, sub = []) {
     return json({ok: true});
   }
   fail('없는 주소예요.', 405);
+}
+
+/* ---------- 관리자: 자료실 PDF + 관리자 형광펜 메모를 다른 스터디로 보내기 (복사) ----------
+   POST /admin/send-doc {from, doc, to:[스터디 id]} → 받는 스터디의 files/imy/file:<같은 id>로 PDF 복사,
+   그 스터디 data.json의 자료 목록(imy:docs, 맨 바깥)과 관리자 메모(imy:ann@<관리자>:<id>)를 넣음. 다시 보내면 덮어씀(고친 메모 반영) */
+async function sendDoc(req, env, me) {
+  if (!isAdmin(env, me.email)) fail('관리자만 보낼 수 있어요.', 403);
+  const {from, doc, to} = await req.json().catch(() => ({}));
+  const src = await loadTeam(env, String(from || ''), me), id = String(doc || '');
+  if (!/^[\w-]{4,40}$/.test(id)) fail('자료가 이상해요.');
+  const sdoc = (await getJSON(env, `teams/${src.id}/doc/data.json`))?.v || {}, skv = sdoc.kv || {};
+  let d; try { d = (JSON.parse(skv['imy:docs'] || '[]') || []).find(x => String(x.id) === id); } catch {}
+  if (!d) fail('그 자료를 찾지 못했어요. 잠시 뒤(저장이 끝난 뒤) 다시 해 주세요.', 404);
+  const fk = 'file:' + id, annK = `imy:ann@${userTag(me.email)}:${id}`, meta = (sdoc.blobs || {})[fk];
+  const obj = await env.BUCKET.get(`teams/${src.id}/files/imy/${fk}`); if (!obj) fail('PDF 파일이 저장소에 아직 없어요. 잠시 뒤 다시 해 주세요.', 404);
+  const buf = await obj.arrayBuffer(), type = obj.httpMetadata?.contentType || 'application/pdf';
+  const done = [], bad = [];
+  for (const tid of (Array.isArray(to) ? to : []).map(String).filter(x => /^\w{6,20}$/.test(x) && x !== src.id).slice(0, 50)) {
+    try {
+      const t = (await getJSON(env, teamKey(tid)))?.v; if (!t || t.deleted) throw 0;
+      const key = `teams/${tid}/files/imy/${fk}`, old = await env.BUCKET.head(key);
+      quotaCheck(t, buf.byteLength, old?.size || 0);
+      const r = await env.BUCKET.put(key, buf, {httpMetadata: {contentType: type}, customMetadata: {by: me.email, type}});
+      await account(env, t, me.email, r.size, old?.customMetadata?.by, old?.size || 0);
+      await mutate(env, `teams/${tid}/doc/data.json`, x => {
+        x = x || {format: 'imyong-r2', version: 1}; const kv = x.kv = x.kv || {}, blobs = x.blobs = x.blobs || {};
+        let L = []; try { L = JSON.parse(kv['imy:docs'] || '[]') || []; } catch {}
+        const prev = L.find(y => String(y.id) === id);
+        kv['imy:docs'] = JSON.stringify([{...d, folder: prev ? prev.folder ?? null : null, sent: Date.now()}, ...L.filter(y => String(y.id) !== id)]);
+        if (skv[annK]) kv[annK] = skv[annK];
+        blobs[fk] = meta || {kind: 'b', type, size: r.size, at: Date.now()};
+        x.at = Date.now(); return x;
+      });
+      done.push(t.name || tid);
+    } catch (e) { bad.push(tid); if (e instanceof Response && e.status === 413) bad.push('(저장 공간 가득)'); }
+  }
+  return json({done, bad});
 }
 
 /* ---------- 관리자: 모든 팀 ---------- */
