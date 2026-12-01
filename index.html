@@ -2774,7 +2774,7 @@ function renderSched() {
   $$('.ev').forEach(calDrag);
 }
 /* ---------- 타이머: 숫자만 크게 ----------
-   15분·20분 단추, 또는 큰 숫자를 눌러 분을 직접 적기 (1~180분). 「시작」을 누르면 5초를 센 뒤에 시작.
+   5분·15분·20분 단추, 또는 큰 숫자를 눌러 분을 직접 적기 (1~180분). 「시작」을 누르면 5초를 센 뒤에 시작.
    다른 화면으로 가도 계속 가고, 끝나면 소리 없이 숫자가 깜빡이고 알림. 마지막으로 고른 시간은 이 컴퓨터에 기억 ('imyui:timerMin') */
 const TM = {total: 0, left: 0, endAt: 0, cdAt: 0, iv: 0};
 (() => { let m = 15; try { m = +localStorage.getItem('imyui:timerMin') || 15; } catch {} TM.total = TM.left = m * 60000; })();
@@ -2844,7 +2844,7 @@ function renderTimer() {
     <div class="tmwrap">
       <div class="tmlab"></div>
       <button class="tmnum" title="눌러서 시간(분)을 직접 정하기">00:00</button>
-      <div class="tmrow"><button class="btn tmpre" data-m="15">15분</button><button class="btn tmpre" data-m="20">20분</button><button class="btn tmown">✏️ 직접 정하기</button></div>
+      <div class="tmrow"><button class="btn tmpre" data-m="5">5분</button><button class="btn tmpre" data-m="15">15분</button><button class="btn tmpre" data-m="20">20분</button><button class="btn tmown">✏️ 직접 정하기</button></div>
       <div class="tmrow"><button class="btn tmgo">▶ 시작</button><button class="btn tmreset">↺ 처음으로</button></div>
       <p class="tmhint">「시작」을 누르면 5초를 센 뒤에 시작해요. 큰 숫자를 눌러도 시간을 직접 정할 수 있어요. 다른 화면으로 가도 타이머는 계속 가요.</p>
     </div>`;
