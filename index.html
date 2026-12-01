@@ -866,9 +866,9 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .tile.timer:hover{border-color:#E8796B;background:#FBDAD5}
 .tmwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
 .tmlab{min-height:1.6em;font-size:clamp(18px,2.6vw,26px);font-weight:700;color:var(--sub)}
-.tmnum{display:flex;justify-content:center;align-items:center;max-width:100%;border:none;border-top:3px solid #6E6E6E;border-bottom:3px solid #6E6E6E;background:#050505;padding:min(3vw,28px) min(5vw,48px);border-radius:6px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tmnum{display:flex;justify-content:center;align-items:center;max-width:100%;border:none;border-top:3px solid #6E6E6E;border-bottom:3px solid #6E6E6E;background:#050505;padding:min(2.5vw,24px) min(3vw,32px);border-radius:6px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .tmnum:hover{background:#0E0E0E}
-.tmnum svg{height:min(34vh,19vw);max-width:100%;overflow:visible}
+.tmnum svg{height:min(52vh,26vw);max-width:100%;overflow:visible}
 .tmnum .on{fill:#FF2B1C;filter:drop-shadow(0 0 5px rgba(255,45,25,.75))}
 .tmnum .off{fill:#100403}
 .tmnum.done{animation:tmblink .6s steps(2) 6}
@@ -2775,7 +2775,7 @@ function renderSched() {
 }
 /* ---------- 타이머: 숫자만 크게 ----------
    15분·20분 단추, 또는 큰 숫자를 눌러 분을 직접 적기 (1~180분). 「시작」을 누르면 5초를 센 뒤에 시작.
-   다른 화면으로 가도 계속 가고, 끝나면 삐삐 소리 + 알림. 마지막으로 고른 시간은 이 컴퓨터에 기억 ('imyui:timerMin') */
+   다른 화면으로 가도 계속 가고, 끝나면 소리 없이 숫자가 깜빡이고 알림. 마지막으로 고른 시간은 이 컴퓨터에 기억 ('imyui:timerMin') */
 const TM = {total: 0, left: 0, endAt: 0, cdAt: 0, iv: 0};
 (() => { let m = 15; try { m = +localStorage.getItem('imyui:timerMin') || 15; } catch {} TM.total = TM.left = m * 60000; })();
 const tmLeft = () => TM.endAt ? Math.max(0, TM.endAt - Date.now()) : TM.left;
@@ -2795,24 +2795,13 @@ function tmStart() {
 }
 function tmTick() {
   const now = Date.now();
-  if (TM.cdAt && now >= TM.cdAt) { TM.endAt = TM.cdAt + TM.left; TM.cdAt = 0; tmBeep(1); }
+  if (TM.cdAt && now >= TM.cdAt) { TM.endAt = TM.cdAt + TM.left; TM.cdAt = 0; }
   if (TM.endAt && now >= TM.endAt) {
     TM.endAt = 0; TM.left = 0; clearInterval(TM.iv);
-    tmBeep(3); toast('⏰ 타이머가 끝났어요');
+    toast('⏰ 타이머가 끝났어요');
     $('.tmnum')?.classList.add('done');
   }
   tmDraw();
-}
-function tmBeep(n) {
-  try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    for (let i = 0; i < n * 3; i++) {
-      const t = ac.currentTime + Math.floor(i / 3) * 0.9 + (i % 3) * 0.2, o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'square'; o.frequency.value = 1320; g.gain.setValueAtTime(0.12, t); g.gain.setValueAtTime(0, t + 0.12);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.13);
-    }
-    setTimeout(() => ac.close(), n * 900 + 500);
-  } catch {}
 }
 // 7조각 숫자 그림 (전광판처럼, 기울이지 않음). 한 글자 60×110, 쌍점 30
 const SEG = {a: 'H5', b: 'V55,5', c: 'V55,55', d: 'H105', e: 'V5,55', f: 'V5,5', g: 'H55'};
