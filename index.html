@@ -1538,8 +1538,28 @@ const NOTICE_END = new Date('2026-12-07T00:00:00+09:00').getTime();
 // 시험 중: true면 「닫기」·「일주일 동안 보지 않기」를 눌러도 첫 화면을 열 때마다 뜸 (시험이 끝나면 false로)
 const NOTICE_TEST = false;
 let noticeShown = false;
+/* 새 기능 안내창 (타이머·문제나눔): 2026-12-07까지만, 기존 안내창보다 먼저. 같은 날 두 창이 겹쳐 뜨지 않게 이것이 뜨면 기존 안내는 다음에
+   「닫기」 하루 · 「일주일 동안 보지 않기」 7일 ('imysync:notice2Hide', 이 컴퓨터에만) */
+const NEWS_END = new Date('2026-12-08T00:00:00+09:00').getTime();
+function showNews() {
+  const now = Date.now();
+  if (now >= NEWS_END || now < (+localStorage.getItem('imysync:notice2Hide') || 0)) return false;
+  const hide = days => { try { localStorage.setItem('imysync:notice2Hide', String(Date.now() + days * 864e5)); } catch {} };
+  modal('🎉 새 기능 안내', `<div class="notice">
+      <ol class="nlist">
+        <li><b>⏱ 타이머 기능</b> : 현장에 있는 타이머와 비슷한 디자인으로 만들었습니다.</li>
+        <li><b>🧩 문제나눔</b> : 밴드(BAND)의 기능을 추가하였습니다. 문제를 사진, 글로 올려서 게시물로 올리면 해당 게시물에 댓글, 답글을 달 수 있습니다. 한 문제를 가지고 여러 의견을 나눠 보세요.</li>
+      </ol>
+      <p class="nfight">2차 준비 파이팅!!</p></div>`, [
+    {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
+    {label: '닫기', primary: true, onClick: () => hide(1)}
+  ]);
+  return true;
+}
 function showNotice() {
   const now = Date.now();
+  if ($('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
+  if (showNews()) return;
   if (now >= NOTICE_END || (!NOTICE_TEST && now < (+localStorage.getItem('imysync:noticeHide') || 0)) ||$('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
   const hide = days => { try { localStorage.setItem('imysync:noticeHide', String(Date.now() + days * 864e5)); } catch {} };
   modal('📢 안내', `<div class="notice">
