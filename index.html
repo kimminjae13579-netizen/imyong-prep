@@ -861,14 +861,16 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 /* 첫 화면: 오른쪽 위 일정 · 오른쪽 아래 Q&A */
 
 /* 일정: 2026.12 ~ 2027.1 달력 */
-/* 타이머: 숫자만 크게 (빨간 숫자), 시작을 누르면 5초 뒤에 시작 */
+/* 타이머: 숫자만 크게 (검은 판에 빨간 7조각 숫자, 기울이지 않음), 시작을 누르면 5초 뒤에 시작 */
 .tile.timer{background:#FDE7E4;color:#9B1C12;border-color:#F4C4BD}
 .tile.timer:hover{border-color:#E8796B;background:#FBDAD5}
 .tmwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding-bottom:20px}
 .tmlab{min-height:1.6em;font-size:clamp(18px,2.6vw,26px);font-weight:700;color:var(--sub)}
-.tmnum{border:none;background:none;padding:0 .1em;font-family:var(--sans);font-size:min(25vw,46vh);font-weight:800;color:#D62828;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em;cursor:pointer;border-radius:16px}
-.tmnum:hover{background:#FDF0EE}
-.tmnum.cd{color:#E8796B}
+.tmnum{display:flex;justify-content:center;align-items:center;max-width:100%;border:none;border-top:3px solid #6E6E6E;border-bottom:3px solid #6E6E6E;background:#050505;padding:min(3vw,28px) min(5vw,48px);border-radius:6px;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tmnum:hover{background:#0E0E0E}
+.tmnum svg{height:min(34vh,19vw);max-width:100%;overflow:visible}
+.tmnum .on{fill:#FF2B1C;filter:drop-shadow(0 0 5px rgba(255,45,25,.75))}
+.tmnum .off{fill:#100403}
 .tmnum.done{animation:tmblink .6s steps(2) 6}
 @keyframes tmblink{50%{opacity:.15}}
 .tmrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -2812,10 +2814,30 @@ function tmBeep(n) {
     setTimeout(() => ac.close(), n * 900 + 500);
   } catch {}
 }
+// 7조각 숫자 그림 (전광판처럼, 기울이지 않음). 한 글자 60×110, 쌍점 30
+const SEG = {a: 'H5', b: 'V55,5', c: 'V55,55', d: 'H105', e: 'V5,55', f: 'V5,5', g: 'H55'};
+const SEG_ON = ['abcdef', 'bc', 'abged', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+function segPoly(code, ox) {
+  const P = pts => `<polygon points="${pts.map(([x, y]) => `${x + ox},${y}`).join(' ')}"`;
+  if (code[0] === 'H') { const y = +code.slice(1); return P([[8, y], [13, y - 5], [47, y - 5], [52, y], [47, y + 5], [13, y + 5]]); }
+  const [x, y0] = code.slice(1).split(',').map(Number), y1 = y0 + 50;
+  return P([[x, y0 + 3], [x + 5, y0 + 8], [x + 5, y1 - 8], [x, y1 - 3], [x - 5, y1 - 8], [x - 5, y0 + 8]]);
+}
+function segSvg(str) {
+  let x = 0, out = '';
+  for (const ch of str) {
+    if (ch === ':') { out += `<rect class="on" x="${x + 10}" y="30" width="11" height="11"/><rect class="on" x="${x + 10}" y="70" width="11" height="11"/>`; x += 30; continue; }
+    const on = SEG_ON[+ch] || '';
+    out += Object.entries(SEG).map(([k, c]) => `${segPoly(c, x)} class="${on.includes(k) ? 'on' : 'off'}"/>`).join('');
+    x += 74;
+  }
+  return `<svg viewBox="-6 -2 ${x} 114" aria-hidden="true">${out}</svg>`;
+}
 function tmDraw() {
   const num = $('.tmnum'); if (!num) return;
   const ms = tmLeft(), sec = Math.ceil(ms / 1000), cd = TM.cdAt ? Math.ceil((TM.cdAt - Date.now()) / 1000) : 0;
-  num.textContent = cd ? String(cd) : `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const txt = cd ? String(cd) : `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  if (num.dataset.t !== txt) { num.dataset.t = txt; num.innerHTML = segSvg(txt); num.setAttribute('aria-label', txt); }
   num.classList.toggle('cd', !!cd);
   $('.tmlab').textContent = cd ? '곧 시작해요…' : (TM.endAt ? '' : (ms <= 0 ? '끝!' : ''));
   $('.tmgo').textContent = TM.endAt ? '⏸ 멈춤' : TM.cdAt ? '✕ 취소' : (ms > 0 && ms < TM.total ? '▶ 이어서' : '▶ 시작');
