@@ -110,7 +110,7 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .doc .del{position:absolute;top:8px;right:6px}
-.doc .mv{position:absolute;top:8px;right:46px}
+.doc .dl{position:absolute;top:8px;right:46px}
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
 
@@ -1823,7 +1823,7 @@ function renderLib(fid = null) {
       const a = D.ann(d.id);
       return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
         <div class="mt">${q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))} · ` : ''}${d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : `${esc(d.pages)}쪽`}${a.memos.length ? ` · 📝 ${a.memos.length}` : ''}${a.bms.length ? ` · 🔖 ${a.bms.length}` : ''}</div>
-        <button class="iconbtn mv" title="다른 폴더로 옮기기" aria-label="다른 폴더로 옮기기">📁</button>
+        <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
     }).join('')}</div>`
     : q ? `<div class="empty"><span class="ic">🔍</span>'${esc(LIB_Q)}'이(가) 들어간 자료가 없어요.</div>`
@@ -1840,7 +1840,7 @@ function renderLib(fid = null) {
   });
   $$('.doc').forEach(c => c.onclick = async e => {
     const d = D.docs.find(x => x.id === c.dataset.id);
-    if (e.target.closest('.mv')) return moveLibDoc(d);
+    if (e.target.closest('.dl')) return libDownload(d);
     if (e.target.closest('.del')) {
       if (!confirm(`'${d.title}'을(를) 삭제할까요?`)) return;
       D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); D.dropAnn(d.id);
@@ -1850,12 +1850,7 @@ function renderLib(fid = null) {
       if (U) { await blobDel(`pad:${U}:${d.id}`); for (const p of lsGet(`padlist:pad:${U}:${d.id}`, [])) if (p.id) await blobDel(`pad:${U}:${d.id}:${p.id}`); localStorage.removeItem(`imy:padlist:pad:${U}:${d.id}`); }
       return renderLib(fid);
     }
-    if (d.ext) {   // 한글 파일: 브라우저에서 볼 수 없어 내려받기 (받은 파일을 한글로 열기)
-      const b = await blobGet('file:' + d.id).catch(() => null); if (!b) return toast('파일을 찾을 수 없어요.');
-      const x = document.createElement('a'); x.href = URL.createObjectURL(b); x.download = `${d.title}.${libExt(d)}`; x.click();
-      setTimeout(() => URL.revokeObjectURL(x.href), 2000);
-      return toast('한글 파일을 내려받았어요. 받은 파일을 열어 주세요.');
-    }
+    if (d.ext) return libDownload(d);   // 한글 파일: 브라우저에서 볼 수 없어 내려받기 (받은 파일을 한글로 열기)
     openViewer({fileId: d.id, title: d.title, type: 'application/pdf', onClose: () => renderLib(LIB_FOLDER)});
   });
 }
@@ -1878,17 +1873,12 @@ function editLibFolder(f) {
     }}
   ], box => { const i = $('#fName', box); i.focus(); i.select(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('.mf .primary', box).click(); }; });
 }
-function moveLibDoc(d) {
-  const FS = D.libFolders, now = FS.some(f => f.id === d.folder) ? d.folder : '';
-  if (!FS.length) return toast('먼저 자료실에서 ＋ 폴더 만들기를 해 주세요.');
-  modal('📁 옮기기', `<div class="fl"><label for="mvTo">'${esc(d.title)}'을(를) 어디로 옮길까요?</label>
-    <select id="mvTo"><option value="">자료실 맨 바깥</option>${FS.map(f => `<option value="${esc(f.id)}"${f.id === now ? ' selected' : ''}>📁 ${esc(f.name)}</option>`).join('')}</select></div>`, [
-    {label: '취소'},
-    {label: '옮기기', primary: true, onClick: box => {
-      const to = $('#mvTo', box).value || null;
-      D.docs = D.docs.map(x => x.id === d.id ? {...x, folder: to} : x); renderLib(LIB_FOLDER);
-    }}
-  ]);
+// 자료 내려받기 (PDF·한글 파일 모두, 올린 이름 그대로)
+async function libDownload(d) {
+  const b = await blobGet('file:' + d.id).catch(() => null); if (!b) return toast('파일을 찾을 수 없어요.');
+  const x = document.createElement('a'); x.href = URL.createObjectURL(b); x.download = `${d.title}.${libExt(d)}`; x.click();
+  setTimeout(() => URL.revokeObjectURL(x.href), 2000);
+  toast(d.ext ? '한글 파일을 내려받았어요. 받은 파일을 열어 주세요.' : 'PDF를 내려받았어요.');
 }
 
 /* =========================================================
