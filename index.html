@@ -878,7 +878,6 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .tmrow .tmpre.on{background:#D62828;border-color:#D62828;color:#fff}
 .tmrow .tmgo{background:#D62828;border-color:#D62828;color:#fff}
 .tmrow .tmgo:hover{background:#B71F1F}
-.tmhint{font-size:14px;color:var(--sub);margin:0;text-align:center}
 .calwrap{display:grid;grid-template-columns:1fr;gap:26px}
 .cal{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cal h2{margin:0;padding:12px 16px;font-family:var(--serif);font-size:22px;background:var(--board);color:var(--chalk);display:flex;align-items:baseline;gap:8px}
@@ -2846,7 +2845,6 @@ function renderTimer() {
       <button class="tmnum" title="눌러서 시간(분)을 직접 정하기">00:00</button>
       <div class="tmrow"><button class="btn tmpre" data-m="5">5분</button><button class="btn tmpre" data-m="15">15분</button><button class="btn tmpre" data-m="20">20분</button><button class="btn tmown">✏️ 직접 정하기</button></div>
       <div class="tmrow"><button class="btn tmgo">▶ 시작</button><button class="btn tmreset">↺ 처음으로</button></div>
-      <p class="tmhint">「시작」을 누르면 5초를 센 뒤에 시작해요. 큰 숫자를 눌러도 시간을 직접 정할 수 있어요. 다른 화면으로 가도 타이머는 계속 가요.</p>
     </div>`;
   $$('.tmpre').forEach(b => b.onclick = () => tmSet(+b.dataset.m));
   $('.tmown').onclick = $('.tmnum').onclick = tmAsk;
