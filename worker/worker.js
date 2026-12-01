@@ -7,6 +7,7 @@
      public/qna.json              공통 Q&A
      admin/messages.json          관리자가 팀장에게 보낸 메시지
      teams/<id>/qna.json          관리자가 그 스터디에만 답한 Q&A
+     teams/<id>/share.json        문제나눔 글·댓글·답글 (사진은 files/imy/simg:<id>)
      users/<이메일>.json           {teams: [팀 id…]}
      teams/<id>/team.json         {id, name, leader, members, names, invite, used, byMember, created, updated, deleted?: {at, by}}
                                   deleted가 있으면 휴지통: 팀원에게는 없는 스터디, 파일은 그대로, 30일 뒤 진짜로 지움 (관리자가 되살릴 수 있음)
@@ -254,9 +255,80 @@ async function teamRoute(req, env, me, p, url) {
     return json(teamView(nt, me));
   }
   if (what === 'qna' && m === 'GET') return json((await getJSON(env, `teams/${id}/qna.json`))?.v || []);
+  if (what === 'share') return share(req, env, me, t, p.slice(2));
   if (what === 'doc') return teamDoc(req, env, me, t, p[2]);
   if (what === 'f') return teamFile(req, env, me, t, p.slice(2).join('/'));
   if (what === 'mp') return teamMultipart(req, env, me, t, p.slice(2).join('/'), url);
+  fail('없는 주소예요.', 404);
+}
+
+/* ---------- 문제나눔 (스터디원끼리 글·사진·댓글·답글, 밴드처럼) ----------
+   teams/<id>/share.json = [{id, by, name, text, pics:[사진 id], at, edited?, comments:[{id, by, name, text, at, parent?}]}]
+   사진 파일은 팀 파일(files/imy/simg:<id>)로 따로 올림. 앱에는 이메일(by)을 보내지 않고 mine·canDel만 붙임.
+   댓글·답글이 달리면 관리자 휴대폰 알림 (이름·내용은 안 보냄) */
+const SHARE_TEXT = 5000, SHARE_PICS = 20, SHARE_CMT = 2000;
+const shareKey = id => `teams/${id}/share.json`;
+const sharePic = v => (Array.isArray(v) ? v : []).map(String).filter(x => /^[\w-]{4,40}$/.test(x)).slice(0, SHARE_PICS);
+function shareView(env, me, L) {
+  const adm = isAdmin(env, me.email);
+  return (L || []).map(p => ({
+    id: p.id, name: p.name, text: p.text, pics: p.pics || [], at: p.at, edited: p.edited || 0,
+    mine: p.by === me.email, canDel: p.by === me.email || adm,
+    comments: (p.comments || []).map(c => ({id: c.id, name: c.name, text: c.text, at: c.at, parent: c.parent || '', mine: c.by === me.email, canDel: c.by === me.email || adm}))
+  }));
+}
+async function share(req, env, me, t, sub) {
+  const m = req.method, key = shareKey(t.id), [pid, what, cid] = sub;
+  const body = m === 'POST' || m === 'PUT' ? await req.json().catch(() => ({})) : {};
+  const out = async () => json(shareView(env, me, (await getJSON(env, key))?.v));
+  if (!pid && m === 'GET') return out();
+  if (!pid && m === 'POST') {   // 새 글
+    const text = String(body.text || '').trim().slice(0, SHARE_TEXT), pics = sharePic(body.pics);
+    if (!text && !pics.length) fail('글을 쓰거나 사진을 넣어 주세요.');
+    const id = /^[\w-]{4,40}$/.test(String(body.id || '')) ? String(body.id) : rid(12);
+    await mutate(env, key, L => { L = L || []; if (L.some(x => x.id === id)) return undefined; return [{id, by: me.email, name: me.name || '', text, pics, at: Date.now(), comments: []}, ...L]; });
+    return out();
+  }
+  if (pid && !what && m === 'PUT') {   // 내 글 고치기 (글과 사진 목록)
+    const text = String(body.text || '').trim().slice(0, SHARE_TEXT);
+    await mutate(env, key, L => {
+      const p = (L || []).find(x => x.id === pid); if (!p) fail('지워진 글이에요.', 404);
+      if (p.by !== me.email) fail('내가 쓴 글만 고칠 수 있어요.', 403);
+      const pics = body.pics ? sharePic(body.pics) : p.pics || [];
+      if (!text && !pics.length) fail('글을 쓰거나 사진을 넣어 주세요.');
+      p.text = text; p.pics = pics; p.edited = Date.now(); return L;
+    });
+    return out();
+  }
+  if (pid && !what && m === 'DELETE') {
+    await mutate(env, key, L => {
+      const p = (L || []).find(x => x.id === pid); if (!p) return undefined;
+      if (p.by !== me.email && !isAdmin(env, me.email)) fail('내가 쓴 글만 지울 수 있어요.', 403);
+      return L.filter(x => x !== p);
+    });
+    return out();
+  }
+  if (pid && what === 'c' && !cid && m === 'POST') {   // 댓글 · 답글 (답글의 답글은 같은 댓글 아래로)
+    const text = String(body.text || '').trim().slice(0, SHARE_CMT); if (!text) fail('댓글을 써 주세요.');
+    await mutate(env, key, L => {
+      const p = (L || []).find(x => x.id === pid); if (!p) fail('지워진 글이에요.', 404);
+      const C = p.comments = p.comments || [];
+      let parent = String(body.parent || '');
+      if (parent) { const pc = C.find(x => x.id === parent); if (!pc) fail('지워진 댓글이에요.', 404); parent = pc.parent || pc.id; }
+      if (C.length >= 500) fail('댓글이 너무 많아요.');
+      C.push({id: rid(10), by: me.email, name: me.name || '', text, at: Date.now(), ...(parent ? {parent} : {})}); return L;
+    });
+    notifyAdmin(env, me, '💬 문제나눔에 새 댓글이 달렸어요', '#share');
+    return out();
+  }
+  if (pid && what === 'c' && cid && m === 'DELETE') {   // 댓글을 지우면 그 답글도
+    await mutate(env, key, L => {
+      const p = (L || []).find(x => x.id === pid), c = p?.comments?.find(x => x.id === cid); if (!c) return undefined;
+      if (c.by !== me.email && !isAdmin(env, me.email)) fail('내가 쓴 댓글만 지울 수 있어요.', 403);
+      p.comments = p.comments.filter(x => x.id !== cid && x.parent !== cid); return L;
+    });
+    return out();
+  }
   fail('없는 주소예요.', 404);
 }
 
