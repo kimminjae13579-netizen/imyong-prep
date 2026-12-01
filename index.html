@@ -1003,7 +1003,7 @@ body.editing .edonly{display:inline-flex!important}
 
 <header class="top"><div class="in">
   <div class="crumb" id="crumb"></div>
-  <button class="btn small hidden" id="upBtn" title="자료실에 PDF 올리기">📄<span class="tlb"> PDF 올리기</span></button>
+  <button class="btn small hidden" id="upBtn" title="자료실에 파일 올리기 (PDF·한글)">📄<span class="tlb"> 파일 올리기</span></button>
   <button class="btn small hidden" id="editBtn" title="자료 편집">✏️<span class="tlb"> 편집</span></button>
   <button class="btn small gdbtn" id="gdBtn" title="스터디 · 로그인">☁️<span class="gdl">스터디</span><i></i></button>
   <button class="iconbtn hidden" id="fsBtn" title="전체화면" aria-label="전체화면">⛶</button>
@@ -1774,21 +1774,30 @@ async function pdfPages(blob) {
 /* =========================================================
    자료실 (면접)
    ========================================================= */
-// 위쪽 「📄 PDF 올리기」 (자료실에서만 보임)
+// 위쪽 「📄 파일 올리기」 (자료실에서만 보임): PDF는 앱 안에서 보고, 한글 파일(.hwp·.hwpx)은 눌러서 내려받아 한글로 엶
+// 한글 파일 자료는 {ext: 'hwp'|'hwpx'}, pages 없음
+const LIB_HWP = /\.(hwpx?)$/i;
+const libExt = d => d.ext || 'pdf';
 $('#upBtn').onclick = async () => {
-  const fs = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf'; i.multiple = true; i.onchange = () => res([...i.files]); i.click(); });
+  const fs = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf,.hwp,.hwpx'; i.multiple = true; i.onchange = () => res([...i.files]); i.click(); });
   if (!fs.length) return;
   const bad = [], folder = LIB_FOLDER; let n = 0;
   for (const f of fs) {
-    n++; toast(fs.length > 1 ? `PDF를 읽는 중… ${n}/${fs.length}` : 'PDF를 읽는 중…');
+    n++; toast(fs.length > 1 ? `파일을 올리는 중… ${n}/${fs.length}` : '파일을 올리는 중…');
     try {
-      const pages = await pdfPages(f), id = uid();
+      const hwp = f.name.match(LIB_HWP), id = uid();
+      if (hwp) {
+        await blobPut('file:' + id, f.type ? f : new Blob([f], {type: 'application/x-hwp'}));
+        D.docs = [{id, title: f.name.replace(LIB_HWP, ''), ext: hwp[1].toLowerCase(), added: Date.now(), folder}, ...D.docs];
+        continue;
+      }
+      const pages = await pdfPages(f);
       await blobPut('file:' + id, f);
       D.docs = [{id, title: f.name.replace(/\.pdf$/i, ''), pages, added: Date.now(), folder}, ...D.docs];
     } catch (e) { bad.push(f.name); }
   }
-  if (bad.length) toast(`열 수 없는 PDF가 있어요: ${bad.join(', ')}`);
-  else if (fs.length > 1) toast(`PDF ${fs.length}개를 올렸어요.`);
+  if (bad.length) toast(`열 수 없는 파일이 있어요 (PDF·한글 파일만 돼요): ${bad.join(', ')}`);
+  else if (fs.length > 1) toast(`파일 ${fs.length}개를 올렸어요.`);
   if (/^#intv\/lib/.test(location.hash)) renderLib(LIB_FOLDER);
 };
 let LIB_FOLDER = null, LIB_Q = '';   // 지금 보고 있는 자료실 폴더 (null = 맨 바깥) · 검색어
@@ -1812,13 +1821,13 @@ function renderLib(fid = null) {
     <div id="libList">${folds}
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       const a = D.ann(d.id);
-      return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">📄 ${esc(d.title)}</div>
-        <div class="mt">${q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))} · ` : ''}${d.pages}쪽${a.memos.length ? ` · 📝 ${a.memos.length}` : ''}${a.bms.length ? ` · 🔖 ${a.bms.length}` : ''}</div>
+      return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
+        <div class="mt">${q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))} · ` : ''}${d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : `${esc(d.pages)}쪽`}${a.memos.length ? ` · 📝 ${a.memos.length}` : ''}${a.bms.length ? ` · 🔖 ${a.bms.length}` : ''}</div>
         <button class="iconbtn mv" title="다른 폴더로 옮기기" aria-label="다른 폴더로 옮기기">📁</button>
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
     }).join('')}</div>`
     : q ? `<div class="empty"><span class="ic">🔍</span>'${esc(LIB_Q)}'이(가) 들어간 자료가 없어요.</div>`
-    : folds ? '' : `<div class="empty"><span class="ic">📚</span>${fid ? '이 폴더가 비어 있어요. ' : ''}위쪽 <b>📄 PDF 올리기</b>로 자료를 추가하세요.</div>`}</div>`;
+    : folds ? '' : `<div class="empty"><span class="ic">📚</span>${fid ? '이 폴더가 비어 있어요. ' : ''}위쪽 <b>📄 파일 올리기</b>로 PDF·한글 파일을 추가하세요.</div>`}</div>`;
   const qi = $('#libQ');
   // 한글을 조합하는 동안에는 다시 그리지 않음 (글자가 끊기지 않게), 다 쓴 뒤 다시 그리고 입력 칸 커서를 되돌림
   const reQ = () => { LIB_Q = qi.value; const pos = qi.selectionStart; renderLib(fid); const n = $('#libQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
@@ -1840,6 +1849,12 @@ function renderLib(fid = null) {
       const U = padUser();   // 스터디에서 쓴 내 메모장도 (팀원 메모장은 각자 것이라 그대로 둠)
       if (U) { await blobDel(`pad:${U}:${d.id}`); for (const p of lsGet(`padlist:pad:${U}:${d.id}`, [])) if (p.id) await blobDel(`pad:${U}:${d.id}:${p.id}`); localStorage.removeItem(`imy:padlist:pad:${U}:${d.id}`); }
       return renderLib(fid);
+    }
+    if (d.ext) {   // 한글 파일: 브라우저에서 볼 수 없어 내려받기 (받은 파일을 한글로 열기)
+      const b = await blobGet('file:' + d.id).catch(() => null); if (!b) return toast('파일을 찾을 수 없어요.');
+      const x = document.createElement('a'); x.href = URL.createObjectURL(b); x.download = `${d.title}.${libExt(d)}`; x.click();
+      setTimeout(() => URL.revokeObjectURL(x.href), 2000);
+      return toast('한글 파일을 내려받았어요. 받은 파일을 열어 주세요.');
     }
     openViewer({fileId: d.id, title: d.title, type: 'application/pdf', onClose: () => renderLib(LIB_FOLDER)});
   });
