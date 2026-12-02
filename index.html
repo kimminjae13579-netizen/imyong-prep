@@ -136,7 +136,7 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--accent);border-radius:10px;background:#fff;font-size:14px}.selbar>span{margin-right:auto}
-.doc.picked{outline:3px solid var(--accent);outline-offset:2px}.doc.picked::after{content:'✓';position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
+.doc.picked{outline:3px solid var(--accent);outline-offset:2px}.doc.picked .nm{padding-right:30px!important}.doc.picked::after{content:'✓';position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
 #lselDl.on,#lselDel.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 .doc .dtop{display:flex;justify-content:flex-end;gap:2px;margin:-6px -4px 2px 0}.doc .nm{padding-right:0!important;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
@@ -1873,8 +1873,8 @@ function renderLib(fid = null) {
         <div class="nm">${esc(f.name)}</div><div class="mt">${n}개</div>
         <button class="iconbtn fed" data-f="edit" title="폴더 이름 바꾸기·지우기" aria-label="${esc(f.name)} 폴더 이름 바꾸기">✎</button></div>`;
     }).join('')}</div>` : '';
-  app().innerHTML = `<div class="lhead"><h1 class="h1">${cur ? '📁 ' + esc(cur.name) : '자료실'}</h1>${fid ? '<button class="btn" id="libFed">✎ 폴더 이름</button>' : '<button class="btn" id="newLibF">＋ 폴더 만들기</button>'}${D.docs.length ? `<button class="btn${LSEL?.mode === 'dl' ? ' on' : ''}" id="lselDl" title="파일을 골라 내려받기">⬇ 받기</button><button class="btn${LSEL?.mode === 'del' ? ' on' : ''}" id="lselDel" title="파일을 골라 지우기">🗑 삭제</button>` : ''}</div>
-    ${LSEL ? `<div class="selbar"><span>${LSEL.mode === 'dl' ? '받을' : '지울'} 파일을 누르세요 · <b>${LSEL.ids.size}개</b> 골랐어요</span><button class="btn small" data-s="all">전체 고르기</button><button class="btn small ${LSEL.mode === 'dl' ? 'primary' : 'danger'}" data-s="go"${LSEL.ids.size ? '' : ' disabled'}>${LSEL.mode === 'dl' ? `⬇ ${LSEL.ids.size}개 받기` : `🗑 ${LSEL.ids.size}개 지우기`}</button><button class="btn small ghost" data-s="x">취소</button></div>` : ''}
+  app().innerHTML = `<div class="lhead"><h1 class="h1">${cur ? '📁 ' + esc(cur.name) : '자료실'}</h1>${fid ? '<button class="btn" id="libFed">✎ 폴더 이름</button>' : '<button class="btn" id="newLibF">＋ 폴더 만들기</button>'}${D.docs.length ? `<button class="btn${LSEL?.mode === 'dl' ? ' on' : ''}" id="lselDl" title="파일을 골라 다운로드">⬇ 다운</button><button class="btn${LSEL?.mode === 'del' ? ' on' : ''}" id="lselDel" title="파일을 골라 지우기">🗑 삭제</button>` : ''}</div>
+    ${LSEL ? `<div class="selbar"><span>${LSEL.mode === 'dl' ? '다운할' : '지울'} 파일을 누르세요 · <b>${LSEL.ids.size}개</b> 골랐어요</span><button class="btn small" data-s="all">전체 고르기</button><button class="btn small ${LSEL.mode === 'dl' ? 'primary' : 'danger'}" data-s="go"${LSEL.ids.size ? '' : ' disabled'}>${LSEL.mode === 'dl' ? `⬇ ${LSEL.ids.size}개 다운` : `🗑 ${LSEL.ids.size}개 지우기`}</button><button class="btn small ghost" data-s="x">취소</button></div>` : ''}
     ${D.docs.length ? `<div class="libq"><input type="search" id="libQ" placeholder="🔍 ${fid ? '이 폴더에서' : '자료실 전체에서'} 제목 찾기" value="${esc(LIB_Q)}" aria-label="자료 제목 찾기"></div>` : ''}
     <div id="libList">${folds}
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
@@ -1910,7 +1910,7 @@ function renderLib(fid = null) {
     if (a === 'x') { LSEL = null; return renderLib(fid); }
     if (a === 'all') { docs.forEach(d => LSEL.ids.add(d.id)); return renderLib(fid); }
     const L = D.docs.filter(d => LSEL.ids.has(d.id)); if (!L.length) return;
-    if (LSEL.mode === 'dl') { for (const d of L) { await libDownload(d, true); await new Promise(r => setTimeout(r, 350)); } toast(`${L.length}개를 내려받았어요`); }
+    if (LSEL.mode === 'dl') { for (const d of L) { await libDownload(d, true); await new Promise(r => setTimeout(r, 350)); } toast(`${L.length}개를 다운했어요`); }
     else {
       if (!confirm(`고른 ${L.length}개를 삭제할까요?\n메모·메모장도 함께 지워져요.`)) return;
       for (const d of L) await libRemove(d);
@@ -2214,7 +2214,7 @@ async function openViewer({fileId, title, type, extra, onClose}) {
       <button class="iconbtn" data-a="zo" title="축소">－</button><button class="iconbtn" data-a="zi" title="확대">＋</button>
       <button class="btn small" id="pvBm">🔖 책갈피</button>
       <button class="btn small" id="pvPad">📒 메모장</button>
-      <button class="btn small" data-a="dl" title="파일로 저장">⬇ 받기</button>
+      <button class="btn small" data-a="dl" title="파일로 저장">⬇ 다운</button>
       ${extra ? `<button class="btn small" data-a="extra">${extra.btn}</button>` : ''}
     </div>
     <div class="body" style="position:relative">

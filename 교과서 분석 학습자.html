@@ -634,7 +634,7 @@ body:has(#library:not(.hidden)){background-image:linear-gradient(var(--grid) 1px
 .book .btop .shtag{margin:0}
 .book .nm{margin:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--accent);border-radius:10px;background:#fff;font-size:14px}.selbar>span{margin-right:auto}
-.book.selable{cursor:pointer}.book.dim{opacity:.35}
+.book.selable{cursor:pointer}.book.dim{opacity:.35}.book.picked .nm{padding-right:30px}
 .book.picked{outline:3px solid var(--accent);outline-offset:2px}.book.picked::after{content:'✓';position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
 #selDl.on,#selDel.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .libio,.syncbar{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:none}
@@ -811,7 +811,7 @@ body.docking .pad{display:none}
   <div class="libtop">
     <h1>📘 교과서 분석</h1>
     <button class="btn ownadd hidden" id="sharedPick" title="공용 폴더의 교과서를 다시 읽어 와요">↻ 공용 폴더</button>
-    <button class="btn ownadd" id="selDl" title="파일을 골라 내려받기">⬇ 받기</button>
+    <button class="btn ownadd" id="selDl" title="파일을 골라 다운로드">⬇ 다운</button>
     <button class="btn ownadd" id="selDel" title="파일을 골라 지우기">🗑 삭제</button>
     <button class="btn primary ownadd" id="ownAdd" title="내 컴퓨터의 PDF를 올려서 교과서처럼 메모·형광펜·메모장을 써요">＋ 내 PDF 올리기</button>
     <button class="homelink" id="pageBack" type="button">← 뒤로가기</button>
@@ -1310,7 +1310,7 @@ function renderLibrary() {
   const T = getTeach().books, names = Object.keys(T);
   const linked = new Set(S.books.map(b => b.analysis));
   // 카드: 맨 윗줄에 표시·단추, 그 아래 제목이 카드 너비를 다 씀 (쪽 수·소단원·앞 그림 없음)
-  const top = (left, del) => `<div class="btop"><span>${left || ''}</span>${del ? `<button class="iconbtn del" data-id="${esc(del)}" title="PDF 지우기">🗑</button>` : ''}</div>`;
+  const top = left => left ? `<div class="btop">${left}</div>` : '';   // 표시(공용·PDF 연결 등)가 있을 때만 윗줄
   const nmTag = an => `<div class="nm" title="더블클릭해서 이름 바꾸기">${esc(bkName(an))}</div>`;
   const card = (b) => `<div class="book" data-id="${esc(b.id)}" data-an="${esc(b.analysis)}" data-sec="mine" draggable="true">${top('')}${nmTag(b.analysis)}</div>`;
   // 앱에 함께 담긴 PDF(교과서PDF 폴더)가 있는 분석은 바로 열 수 있음 — 처음 열 때 한 번만 이 기기에 저장
@@ -1401,9 +1401,9 @@ function selDraw() {
   if (!SEL) { bar.classList.add('hidden'); return; }
   const n = SEL.ids.size, dl = SEL.mode === 'dl';
   bar.classList.remove('hidden');
-  bar.innerHTML = `<span>${dl ? '받을' : '지울'} 파일을 누르세요 · <b>${n}개</b> 골랐어요</span>
+  bar.innerHTML = `<span>${dl ? '다운할' : '지울'} 파일을 누르세요 · <b>${n}개</b> 골랐어요</span>
     <button class="btn small" data-s="all">전체 고르기</button>
-    <button class="btn small ${dl ? 'primary' : 'danger'}" data-s="go"${n ? '' : ' disabled'}>${dl ? `⬇ ${n}개 받기` : `🗑 ${n}개 지우기`}</button>
+    <button class="btn small ${dl ? 'primary' : 'danger'}" data-s="go"${n ? '' : ' disabled'}>${dl ? `⬇ ${n}개 다운` : `🗑 ${n}개 지우기`}</button>
     <button class="btn small ghost" data-s="x">취소</button>`;
 }
 function selStart(mode) { SEL = SEL?.mode === mode ? null : {mode, ids: new Set()}; selDraw(); }
@@ -1432,7 +1432,7 @@ $('#selBar').addEventListener('click', async e => {
   const L = S.books.filter(b => SEL.ids.has(b.id)); if (!L.length) return;
   if (SEL.mode === 'dl') {
     let ok = 0; for (const b of L) { if (await bkDownload(b)) ok++; await new Promise(r => setTimeout(r, 350)); }
-    toast(ok === L.length ? `${ok}개를 내려받았어요` : `${ok}개 받음 · ${L.length - ok}개는 이 기기에 PDF가 없어요`);
+    toast(ok === L.length ? `${ok}개를 다운했어요` : `${ok}개 다운 · ${L.length - ok}개는 이 기기에 PDF가 없어요`);
   } else {
     const own = L.filter(b => b.own).length;
     if (!confirm(`${L.length}개를 지울까요?${own ? `\n내가 올린 PDF ${own}개는 메모·책갈피·메모장도 함께 지워져요.` : ''}${L.length - own ? `\n교과서 ${L.length - own}개는 PDF만 지우고 내 노트·책갈피는 남아요.` : ''}`)) return;
