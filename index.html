@@ -135,8 +135,8 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc:hover{border-color:var(--accent)}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
-.doc .del{position:absolute;top:8px;right:6px}
-.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:86px}.doc .nm{padding-right:80px;word-break:break-all}.doc:has(.snd) .nm{padding-right:120px}
+
+.doc .dtop{display:flex;justify-content:flex-end;gap:2px;margin:-6px -4px 2px 0}.doc .nm{padding-right:0!important;word-break:normal;overflow-wrap:anywhere}
 [draggable=true]{cursor:grab}.dragging{opacity:.4}.dropL{box-shadow:-4px 0 0 var(--accent)!important}.dropR{box-shadow:4px 0 0 var(--accent)!important}.dropT{box-shadow:0 -4px 0 var(--accent)!important}.dropB{box-shadow:0 4px 0 var(--accent)!important}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
@@ -1873,10 +1873,9 @@ function renderLib(fid = null) {
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       // 쪽 수·메모 수·책갈피 수는 보이지 않음 (찾기 결과의 폴더 이름, 한글 파일 표시만)
       const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
-      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><div class="nm" title="더블클릭해서 이름 바꾸기">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
-        ${mt ? `<div class="mt">${mt}</div>` : ''}
-        <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}
-        <button class="iconbtn del" title="삭제">🗑</button></div>`;
+      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><div class="dtop">${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}<button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button><button class="iconbtn del" title="삭제">🗑</button></div>
+        <div class="nm" title="더블클릭해서 이름 바꾸기">${esc(d.title)}</div>
+        ${mt ? `<div class="mt">${mt}</div>` : ''}</div>`;
     }).join('')}</div>`
     : q ? `<div class="empty"><span class="ic">🔍</span>'${esc(LIB_Q)}'이(가) 들어간 자료가 없어요.</div>`
     : folds ? '' : `<div class="empty"><span class="ic">📚</span>${fid ? '이 폴더가 비어 있어요. ' : ''}위쪽 <b>📄 파일 올리기</b>로 PDF·한글 파일을 추가하세요.</div>`}</div>`;

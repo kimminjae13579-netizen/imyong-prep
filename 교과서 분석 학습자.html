@@ -628,6 +628,11 @@ body:has(#library:not(.hidden)){background-image:linear-gradient(var(--grid) 1px
 .book.need::before,.book.remote::before{background:#BCCBC4;box-shadow:none}
 .book.need .nm{color:var(--sub)}
 .book .meta .go{color:var(--accent)}
+.book{justify-content:flex-start;gap:6px}
+.book .btop{display:flex;justify-content:space-between;align-items:center;min-height:30px;font-size:12.5px}
+.book .btop .go{color:var(--accent);font-weight:700}
+.book .btop .shtag{margin:0}
+.book .nm{margin:0;word-break:normal;overflow-wrap:anywhere}
 .libio,.syncbar{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:none}
 
 /* 작업 화면: 상단 칠판 */
@@ -748,6 +753,9 @@ body.padOn .main{grid-template-columns:270px 1fr 440px}
 .mlink{color:#1C7ED6;text-decoration:underline;word-break:break-all}.mlink:hover{color:#1864AB}
 .mlinks{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:8px;font-size:14px;font-weight:700;color:var(--sub)}.mlinks:empty{display:none}.mlinks .mlink{font-weight:400}
 .mcolrow .hcd{width:30px;height:30px}
+.hcadd{background:#fff;color:var(--sub);font-size:20px;line-height:1;box-shadow:0 0 0 1px #B9C6C0 inset;border-style:dashed}
+.hcpick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hcany{display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:16px;position:relative;overflow:hidden}.hcany input{position:absolute;inset:0;opacity:0;cursor:pointer}
 /* 메모장 */
 .pad{display:none;flex-direction:column;min-height:0;background:var(--card,#fff);border-left:1px solid var(--line)}
 body.padOn .pad{display:flex}
@@ -1294,13 +1302,10 @@ function renderLibrary() {
   const box = $('#books');
   const T = getTeach().books, names = Object.keys(T);
   const linked = new Set(S.books.map(b => b.analysis));
-  const card = (b) => {
-    const t = T[b.analysis], mine = mineGet(b.analysis).length, bm = lsGet(bmKey(b.analysis), []).length;
-    return `<div class="book" data-id="${esc(b.id)}" data-an="${esc(b.analysis)}" data-sec="mine" draggable="true">
-      <div class="nm" title="더블클릭해서 이름 바꾸기">📗 ${esc(bkName(b.analysis))}</div>
-      <div class="meta"><span>${esc(b.pages)}쪽 · 소단원 ${t ? t.subunits.length : 0}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
-  };
+  // 카드: 맨 윗줄에 표시·단추, 그 아래 제목이 카드 너비를 다 씀 (쪽 수·소단원·앞 그림 없음)
+  const top = (left, del) => `<div class="btop"><span>${left || ''}</span>${del ? `<button class="iconbtn del" data-id="${esc(del)}" title="PDF 지우기">🗑</button>` : ''}</div>`;
+  const nmTag = an => `<div class="nm" title="더블클릭해서 이름 바꾸기">${esc(bkName(an))}</div>`;
+  const card = (b) => `<div class="book" data-id="${esc(b.id)}" data-an="${esc(b.analysis)}" data-sec="mine" draggable="true">${top('', b.id)}${nmTag(b.analysis)}</div>`;
   // 앱에 함께 담긴 PDF(교과서PDF 폴더)가 있는 분석은 바로 열 수 있음 — 처음 열 때 한 번만 이 기기에 저장
   const PL = window.TBA_PDF_LIST || {};
   // 순서: 중1 → 중2 → 중3 → 공통수학1 → 공통수학2
@@ -1309,33 +1314,18 @@ function renderLibrary() {
   // 공용 폴더에서 고른 교과서: 이 기기에 같은 교과서 PDF가 없을 때만 (있으면 이 기기 것을 씀)
   const shared = sharedList().map(s => ({...s, an: shMatch(s.name)})).filter(s => !linked.has(s.an));
   const shHas = new Set(shared.map(s => s.an));
-  const shCard = s => {
-    const t = T[s.an], mine = mineGet(s.an).length, bm = lsGet(bmKey(s.an), []).length;
-    return `<div class="book shared" data-id="sh:${s.id}" data-an="${esc(s.an)}" data-sec="mine" draggable="true">
-      <div class="nm" title="더블클릭해서 이름 바꾸기">📗 ${esc(bkName(s.an))}</div>
-      <div class="meta"><span><span class="shtag">공용</span>${s.pages ? `${s.pages}쪽 · ` : ''}${t ? `소단원 ${t.subunits.length}` : '분석 없음'}${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      </div></div>`;
-  };
+  const shCard = s => `<div class="book shared" data-id="sh:${s.id}" data-an="${esc(s.an)}" data-sec="mine" draggable="true">${top('<span class="shtag">공용</span>')}${nmTag(s.an)}</div>`;
   const rest = names.filter(n => !linked.has(n) && !shHas.has(n)).sort(byRank);
   // 내가 올린 PDF: 선생님 분석 없이 메모·형광펜·메모장만 씀
   const own = bkSort(S.books.filter(b => b.own), b => b.analysis, (a, b) => b.x.added - a.x.added);
-  const ownHtml = own.map(b => {
-    const mine = mineGet(b.analysis).length, bm = lsGet(bmKey(b.analysis), []).length;
-    return `<div class="book own" data-id="${esc(b.id)}" data-an="${esc(b.analysis)}" data-sec="own" draggable="true"><div class="nm" title="더블클릭해서 이름 바꾸기">📄 ${esc(bkName(b.analysis))}</div>
-      <div class="meta"><span>${esc(b.pages)}쪽${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
-  }).join('');
+  const ownHtml = own.map(b => `<div class="book own" data-id="${esc(b.id)}" data-an="${esc(b.analysis)}" data-sec="own" draggable="true">${top('', b.id)}${nmTag(b.analysis)}</div>`).join('');
   const mineCards = [
     ...S.books.filter(b => !b.own).map(b => ({n: b.analysis, h: card(b)})),
     ...shared.map(s => ({n: s.an, h: shCard(s)})),
-    ...rest.filter(n => PL[n]).map(n => ({n, h: `<div class="book" data-pack="${esc(n)}" data-an="${esc(n)}" data-sec="mine" draggable="true">
-      <div class="nm" title="더블클릭해서 이름 바꾸기">📗 ${esc(bkName(n))}</div>
-      <div class="meta"><span>${T[n].pages || '?'}쪽 · 소단원 ${T[n].subunits.length}</span><span class="go">처음 열 때 한 번 담아요 ›</span></div></div>`}))
+    ...rest.filter(n => PL[n]).map(n => ({n, h: `<div class="book" data-pack="${esc(n)}" data-an="${esc(n)}" data-sec="mine" draggable="true">${top('<span class="go">처음 열 때 한 번 담아요 ›</span>')}${nmTag(n)}</div>`}))
   ];
   const packed = bkSort(mineCards, x => x.n, (a, b) => byRank(a.x.n, b.x.n)).map(x => x.h).join('');
-  const need = rest.filter(n => !PL[n]).map(n => `<div class="book need" data-need="${esc(n)}">
-      <div class="nm">📄 ${esc(n)}</div>
-      <div class="meta"><span>${T[n].pages || '?'}쪽 · 소단원 ${T[n].subunits.length}</span><span class="go">PDF 연결 ›</span></div></div>`).join('');
+  const need = rest.filter(n => !PL[n]).map(n => `<div class="book need" data-need="${esc(n)}">${top('<span class="go">PDF 연결 ›</span>')}<div class="nm">${esc(n)}</div></div>`).join('');
   // 인터넷 주소에서 교과서 PDF가 빠져 있으면 폴더 넣기 안내
   $('#dropIn').classList.toggle('hidden', GD_ONFILE || (names.length > 0 && !rest.length));
   $('#sharedPick').classList.toggle('hidden', GD_ONFILE || !sharedFolderId());
@@ -2156,19 +2146,58 @@ function hlFill(el, R) {
 // 편집 모드: 칠한 조각 양 끝에 크기 조절 손잡이
 function addHandles(el) { if (S.mode === 'edit' || el.classList.contains('mine')) el.querySelectorAll('.hr').forEach(h => h.innerHTML = '<b class="hh l" title="끌어서 길이 조절"></b><b class="hh r" title="끌어서 길이 조절"></b>'); }
 const JOSA = {task: '를', memo: '를', mc: '을'};
-/* 내 메모 형광펜 색 (노랑·초록) — 예전 메모는 색이 없으면 초록, 예전 파랑·보라는 노랑으로 보임 */
-const HC = [['y', '노랑'], ['g', '초록']];
-const hcOf = c => (c || 'g') === 'g' ? 'g' : 'y';
+/* 내 메모 형광펜 색: 노랑·초록 + 내가 더한 색 ('tbl:hcx' = [{id, hex}]) — 예전 메모는 색이 없으면 초록, 예전 파랑·보라는 노랑으로 보임 */
+const HC_BASE = [['y', '노랑'], ['g', '초록']];
+const hcX = () => lsGet('tbl:hcx', []);
+let HC = [];
+function hcBuild() {
+  HC = [...HC_BASE, ...hcX().map(x => [x.id, '새 색'])];
+  // 더한 색의 칠·메모 상자 색을 만들어 붙임
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (c, t, a) => '#' + c.map((v, i) => Math.round(v + (t[i] - v) * a).toString(16).padStart(2, '0')).join('');
+  let st = document.getElementById('hcCss'); if (!st) { st = document.createElement('style'); st.id = 'hcCss'; document.head.appendChild(st); }
+  st.textContent = hcX().map(x => { const c = rgb(x.hex), s = `[data-hc="${x.id}"]`;
+    return `.pin.hlt.mine.memo${s},.mnote.mine.memo${s},.pin.hlt.memo.hltmp${s}{--c:${x.hex};--cbg:${mix(c, [255, 255, 255], .88)};--ct:${mix(c, [0, 0, 0], .35)};--hl:rgba(${c.join(',')},.38)}.hcd${s}{--hb:${x.hex}}`; }).join('\n');
+}
+hcBuild();
+const hcOf = c => { c = c || 'g'; return HC.some(x => x[0] === c) ? c : c === 'g' ? 'g' : 'y'; };
 // 색 이름은 바꿀 수 있음 ('tbl:hcname' = {색: 이름}, 스터디 기록과 함께 저장)
 const hcName = c => lsGet('tbl:hcname', {})[c] || HC.find(x => x[0] === c)?.[1] || '';
 const HC_DOTS = k => HC.map(([c]) => `<button type="button" class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button>`).join('');
 // 메모 형광펜 색: 동그라미 밑에 이름 (더블클릭하면 이름 바꾸기)
-const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${esc(c)}" data-pen="${esc(c)}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${esc(c)}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('');
-function hcDraw() { $('#hcPen').innerHTML = HC_PEN(); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi(); }
+const HC_PEN = () => HC.map(([c]) => `<div class="hci"><button type="button" class="hcd" data-hc="${esc(c)}" data-pen="${esc(c)}" title="${esc(hcName(c))}" aria-label="${esc(hcName(c))}"></button><span class="hcn" data-hcn="${esc(c)}" title="더블클릭해서 이름 바꾸기">${esc(hcName(c))}</span></div>`).join('')
+  + `<div class="hci"><button type="button" class="hcd hcadd" data-hcadd="1" title="색 추가" aria-label="형광펜 색 추가">＋</button><span class="hcn">색 추가</span></div>`;
+function hcDraw() { hcBuild(); $('#hcPen').innerHTML = HC_PEN(); $('#hcOnly').innerHTML = HC_DOTS('only'); hcUi(); }
+function hcAdd() {
+  const picks = ['#FF6B6B', '#F783AC', '#FF922B', '#20C997', '#4DABF7', '#845EF7', '#868E96'];
+  let hex = picks.find(p => !hcX().some(x => x.hex.toUpperCase() === p)) || picks[0];
+  modal('🖍 형광펜 색 추가', `<div class="hcpick">${picks.map(p => `<button type="button" class="hcd" style="--hb:${p}" data-p="${p}"></button>`).join('')}
+      <label class="hcd hcany" title="다른 색 고르기">🎨<input type="color" id="hcAny" value="${hex.toLowerCase()}"></label></div>
+    <input type="text" id="hcNm" maxlength="12" placeholder="이름 (예: 중요, 다시 보기)" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:12px">`, [
+    {label: '취소'},
+    {label: '추가', primary: true, onClick: box => {
+      const id = 'x' + Date.now().toString(36), nm = box.querySelector('#hcNm').value.trim();
+      lsSet('tbl:hcx', [...hcX(), {id, hex}]);
+      if (nm) lsSet('tbl:hcname', {...lsGet('tbl:hcname', {}), [id]: nm});
+      hcDraw(); S.pen = id; lsSet('tbl:pen', id); hcUi();
+    }}
+  ], box => {
+    const mark = () => box.querySelectorAll('.hcpick [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === hex));
+    box.querySelectorAll('.hcpick [data-p]').forEach(b => b.onclick = () => { hex = b.dataset.p; mark(); });
+    box.querySelector('#hcAny').oninput = e => { hex = e.target.value.toUpperCase(); mark(); };
+    mark(); box.querySelector('#hcNm').focus();
+  });
+}
 function hcRename(c) {
-  const def = HC.find(x => x[0] === c)[1];
+  const def = HC.find(x => x[0] === c)[1], extra = hcX().some(x => x.id === c);
   modal('🖍 형광펜 이름', `<input type="text" id="hcNm" value="${esc(hcName(c))}" maxlength="12" placeholder="${esc(def)}" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px">
     <p style="margin:8px 0 0;font-size:13px;color:var(--sub)">비워 두고 저장하면 원래 이름(${def})으로 돌아가요.</p>`, [
+    ...(extra ? [{label: '색 지우기', danger: true, onClick: () => {
+      if (!confirm(`'${hcName(c)}' 색을 지울까요?\n이 색으로 칠한 메모는 노랑으로 보여요.`)) return false;
+      lsSet('tbl:hcx', hcX().filter(x => x.id !== c));
+      if (S.pen === c) { S.pen = 'g'; lsSet('tbl:pen', 'g'); }
+      if (S.only === c) S.only = null;
+      hcDraw(); renderPins();
+    }}] : []),
     {label: '취소'},
     {label: '저장', primary: true, onClick: box => {
       const v = box.querySelector('#hcNm').value.trim(), all = {...lsGet('tbl:hcname', {})};
@@ -2187,6 +2216,7 @@ function hcUi() {
 hcDraw();
 $('#hcPen').addEventListener('dblclick', e => { const n = e.target.closest('[data-hcn]'); if (n) { e.preventDefault(); hcRename(n.dataset.hcn); } });
 $('#palette').addEventListener('click', e => {
+  if (e.target.closest('[data-hcadd]')) return hcAdd();
   const pen = e.target.closest('[data-pen]')?.dataset.pen, only = e.target.closest('[data-only]');
   if (pen) {   // 색을 고르면 바로 메모 형광펜 시작 (칠하는 중이면 색만 바꿈)
     S.pen = pen; lsSet('tbl:pen', pen); hcUi();
