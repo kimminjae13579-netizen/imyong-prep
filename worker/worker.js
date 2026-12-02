@@ -19,12 +19,13 @@
 
 const SESSION_DAYS = 30;
 let CTX = null;
-// 관리자 휴대폰 알림 (ntfy.sh): 이름·이메일·글 내용은 넣지 않음. 응답을 기다리지 않고, 실패해도 요청·질문 저장에는 영향 없음
+// 관리자 휴대폰 알림 (ntfy.sh): 올린 사람의 구글 이름만 넣음 (이메일·글 내용은 넣지 않음). 응답을 기다리지 않고, 실패해도 요청·질문 저장에는 영향 없음
 const APP_URL = 'https://kimminjae13579-netizen.github.io/imyong-prep/';
 function notifyAdmin(env, me, title, hash) {
   if (!env.NTFY_TOPIC || isAdmin(env, me.email)) return;   // 관리자 자신이 보낸 것은 알리지 않음
+  const who = String(me.name || '').trim().slice(0, 30) || '스터디원';
   const p = fetch('https://ntfy.sh/', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({topic: env.NTFY_TOPIC, title, message: '임용 준비 앱에서 확인해 주세요.', click: APP_URL + hash, tags: ['bell']})}).catch(() => {});
+    body: JSON.stringify({topic: env.NTFY_TOPIC, title: `${title} · ${who}`, message: `${who} 님이 올렸어요. 임용 준비 앱에서 확인해 주세요.`, click: APP_URL + hash, tags: ['bell']})}).catch(() => {});
   if (CTX) CTX.waitUntil(p);
 }
 // 제한 (0 = 제한 없음). 나중에 필요하면 숫자만 바꾸면 됨
