@@ -697,6 +697,9 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .hcd{width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #B9C6C0;padding:0;background:var(--hb)}
 .hcd:hover{box-shadow:0 0 0 2px var(--hb)}
 .hcd.on{box-shadow:0 0 0 3px var(--ink)}
+.hcadd{background:#fff;color:var(--sub);font-size:18px;line-height:1;border-style:dashed;border-color:#B9C6C0}
+.hcpick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hcany{display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:15px;position:relative;overflow:hidden;cursor:pointer}.hcany input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .hcall{border:1px solid #C4D0CA;background:#fff;border-radius:999px;padding:3px 0;font-size:13px;font-weight:700;width:71px;min-height:32px}
 .hcall.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .mcolrow{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;color:var(--sub);font-weight:700}
@@ -2134,16 +2137,51 @@ function makePad(root, key, onClose) {
 }
 
 let PV = null;
-// 형광펜 메모 색: 노랑·파랑·초록·보라 (예전 메모는 색이 없으면 초록)
-const HC = [['y', '노랑'], ['g', '초록']];   // 예전 파랑·보라 메모는 노랑으로 보임
-const HC_DOTS = k => HC.map(([c, n]) => `<button class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(n)}" aria-label="${esc(n)}"></button>`).join('');
-const hcC = c => (c || 'g') === 'g' ? 'g' : 'y';
+// 형광펜 메모 색: 노랑·초록 + 내가 더한 색 ('hcx' = [{id, hex, name}]) — 예전 파랑·보라 메모는 노랑, 색이 없으면 초록
+const HC_BASE = [['y', '노랑'], ['g', '초록']];
+let HC = [];
+function hcBuild() {
+  const X = lsGet('hcx', []);
+  HC = [...HC_BASE, ...X.map(x => [x.id, x.name || '새 색'])];
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (c, t, a) => '#' + c.map((v, i) => Math.round(v + (t[i] - v) * a).toString(16).padStart(2, '0')).join('');
+  let st = document.getElementById('hcCss'); if (!st) { st = document.createElement('style'); st.id = 'hcCss'; document.head.appendChild(st); }
+  st.textContent = X.map(x => { const c = rgb(x.hex); return `[data-hc="${x.id}"]{--hc:rgba(${c.join(',')},.36);--hb:${x.hex};--hbg:${mix(c, [255, 255, 255], .88)};--ht:${mix(c, [0, 0, 0], .35)}}`; }).join('\n');
+}
+hcBuild();
+const HC_DOTS = k => HC.map(([c, n]) => `<button class="hcd" data-hc="${esc(c)}" data-${k}="${c}" title="${esc(n)}${c.startsWith('x') && k === 'pen' ? ' · 더블클릭하면 지우기' : ''}" aria-label="${esc(n)}"></button>`).join('');
+const hcC = c => { c = c || 'g'; return HC.some(x => x[0] === c) ? c : c === 'g' ? 'g' : 'y'; };
 const hcOf = m => hcC(m.color);
 function pvColorUi() {
   const ov = PV.ov, pen = PV.pen, only = PV.only || '';
   $$('#pvPen .hcd', ov).forEach(b => b.classList.toggle('on', b.dataset.pen === pen));
   $$('[data-only]', ov).forEach(b => b.classList.toggle('on', b.dataset.only === only));
   ov.dataset.hc = pen;   // 칠하는 중인 형광펜·안내 띠도 고른 색으로
+}
+const HC_ADD = `<button class="hcd hcadd" data-hcadd="1" title="형광펜 색 추가" aria-label="형광펜 색 추가">＋</button>`;
+function pvHcRedraw() {
+  hcBuild();
+  if (!PV) return;
+  $('#pvPen', PV.ov).innerHTML = HC_DOTS('pen') + HC_ADD; $('#pvOnly', PV.ov).innerHTML = HC_DOTS('only');
+  pvColorUi(); pvMarks();
+}
+function hcAdd() {
+  const picks = ['#FF6B6B', '#F783AC', '#FF922B', '#20C997', '#4DABF7', '#845EF7', '#868E96'], X = lsGet('hcx', []);
+  let hex = picks.find(p => !X.some(x => x.hex.toUpperCase() === p)) || picks[0];
+  modal('🖍 형광펜 색 추가', `<div class="hcpick">${picks.map(p => `<button type="button" class="hcd" style="--hb:${p}" data-p="${p}"></button>`).join('')}
+      <label class="hcd hcany" title="다른 색 고르기">🎨<input type="color" id="hcAny" value="${hex.toLowerCase()}"></label></div>
+    <input type="text" id="hcNm" maxlength="12" placeholder="이름 (예: 중요, 다시 보기)" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-top:12px">`, [
+    {label: '취소'},
+    {label: '추가', primary: true, onClick: box => {
+      const id = 'x' + Date.now().toString(36);
+      lsSet('hcx', [...lsGet('hcx', []), {id, hex, name: $('#hcNm', box).value.trim()}]);
+      hcBuild(); if (PV) { PV.pen = id; lsSet('pvPen', id); } pvHcRedraw();
+    }}
+  ], box => {
+    const mark = () => $$('.hcpick [data-p]', box).forEach(b => b.classList.toggle('on', b.dataset.p === hex));
+    $$('.hcpick [data-p]', box).forEach(b => b.onclick = () => { hex = b.dataset.p; mark(); });
+    $('#hcAny', box).oninput = e => { hex = e.target.value.toUpperCase(); mark(); };
+    mark(); $('#hcNm', box).focus();
+  });
 }
 async function openViewer({fileId, title, type, extra, onClose}) {
   const blob = await blobGet('file:' + fileId);
@@ -2164,7 +2202,7 @@ async function openViewer({fileId, title, type, extra, onClose}) {
       <aside class="pvside"></aside>
       <div class="pvwrap"><div class="pvview"><div class="pvpages"></div></div>
         <div class="pvpal" aria-label="내 메모 도구"><div class="ph">내 노트</div><button class="tool" id="pvMemo" title="누른 뒤 자료 글에 형광펜을 칠하세요">📝<span>메모</span></button>
-          <div class="hcsec"><div class="hcl">형광펜 색</div><div class="hcols" id="pvPen">${HC_DOTS('pen')}</div></div>
+          <div class="hcsec"><div class="hcl">형광펜 색</div><div class="hcols" id="pvPen">${HC_DOTS('pen')}${HC_ADD}</div></div>
           <div class="hcsec"><div class="hcl">색만 보기</div><button class="hcall on" data-only="">전체</button><div class="hcols" id="pvOnly">${HC_DOTS('only')}</div></div></div></div>
       ${extra ? `<aside class="pvextra">${extra.html}</aside>` : ''}
       <aside class="pad"></aside>
@@ -2174,7 +2212,16 @@ async function openViewer({fileId, title, type, extra, onClose}) {
   PV = {ov, fileId, ann: D.ann(fileId), scale: lsGet('pvScale', 1.3), cur: 1, rows: [null], sel: null, hl: null, onClose, pen: hcC(lsGet('pvPen', 'g')), only: null};
   pvColorUi();
   // 형광펜 색 고르기 (기억해 둠) · 색만 보기
-  $('#pvPen', ov).onclick = e => { const c = e.target.closest('[data-pen]')?.dataset.pen; if (!c) return; PV.pen = c; lsSet('pvPen', c); pvColorUi(); if (!PV.hl) pvStartHl(); };
+  $('#pvPen', ov).onclick = e => { if (e.target.closest('[data-hcadd]')) return hcAdd(); const c = e.target.closest('[data-pen]')?.dataset.pen; if (!c) return; PV.pen = c; lsSet('pvPen', c); pvColorUi(); if (!PV.hl) pvStartHl(); };
+  $('#pvPen', ov).ondblclick = e => {   // 더한 색 더블클릭 = 지우기
+    const c = e.target.closest('[data-pen]')?.dataset.pen; if (!c?.startsWith('x')) return;
+    const nm = HC.find(x => x[0] === c)?.[1];
+    if (!confirm(`'${nm}' 색을 지울까요?\n이 색으로 칠한 메모는 노랑으로 보여요.`)) return;
+    lsSet('hcx', lsGet('hcx', []).filter(x => x.id !== c));
+    if (PV.pen === c) { PV.pen = 'g'; lsSet('pvPen', 'g'); }
+    if (PV.only === c) PV.only = null;
+    pvHcRedraw();
+  };
   $('.pvpal', ov).addEventListener('click', e => {
     const b = e.target.closest('[data-only]'); if (!b) return;
     PV.only = b.dataset.only && PV.only !== b.dataset.only ? b.dataset.only : null;   // 같은 색을 한 번 더 누르면 전체
