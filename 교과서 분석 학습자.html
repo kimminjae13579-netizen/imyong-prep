@@ -614,6 +614,7 @@ body:has(#library:not(.hidden)){background-image:linear-gradient(var(--grid) 1px
 .libtop{flex-wrap:wrap}
 .ownadd{min-height:44px;white-space:nowrap}
 .book.own::before{background:#2B4170}
+.book.own[draggable]{cursor:grab}.book.own.dragging{opacity:.4}.book.own.dropL{box-shadow:-4px 0 0 var(--accent)}.book.own.dropR{box-shadow:4px 0 0 var(--accent)}.book .ren{margin-right:2px}
 .book.shared::before{background:#3B6FB0}.shtag{display:inline-block;font-size:11.5px;font-weight:700;color:#1864AB;background:#E7F5FF;border-radius:999px;padding:0 8px;margin-right:6px}
 .shnote{background:#E7F5FF;border:1px solid #A5D0F5;border-radius:10px;padding:12px 16px;font-size:14.5px;line-height:1.6;color:#1E3A5F}
 .libsec{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink)}
@@ -1317,12 +1318,12 @@ function renderLibrary() {
   };
   const rest = names.filter(n => !linked.has(n) && !shHas.has(n)).sort(byRank);
   // 내가 올린 PDF: 선생님 분석 없이 메모·형광펜·메모장만 씀
-  const own = S.books.filter(b => b.own).sort((a, b) => b.added - a.added);
+  const own = ownSorted();
   const ownHtml = own.map(b => {
     const mine = mineGet(b.analysis).length, bm = lsGet(bmKey(b.analysis), []).length;
-    return `<div class="book own" data-id="${esc(b.id)}"><div class="nm">📄 ${esc(b.analysis)}</div>
+    return `<div class="book own" data-id="${esc(b.id)}" draggable="true"><div class="nm">📄 ${esc(b.title || b.analysis)}</div>
       <div class="meta"><span>${esc(b.pages)}쪽${mine ? ` · 내 노트 ${mine}` : ''}${bm ? ` · 🔖${bm}` : ''}</span>
-      <button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></div></div>`;
+      <span><button class="iconbtn ren" data-id="${esc(b.id)}" title="이름 바꾸기">✎</button><button class="iconbtn del" data-id="${esc(b.id)}" title="PDF 지우기">🗑</button></span></div></div>`;
   }).join('');
   const mineCards = [
     ...S.books.filter(b => !b.own).map(b => ({n: b.analysis, h: card(b)})),
@@ -1347,8 +1348,37 @@ function renderLibrary() {
     + (!names.length && !own.length && !shared.length ?`<div class="empty" style="grid-column:1/-1">${GD_ONFILE ? '분석 자료가 없어요. 아래 <b>분석 파일 업데이트</b>로 교과서분석_모음.json을 불러오세요.'
       : '교과서가 아직 없어요. 스터디에 연결돼 있으면 스터디에 저장된 교과서가 곧 나와요. 처음이라면 위의 안내대로 「임용 준비」 폴더를 이 화면에 끌어다 놓아 주세요.'}</div>` : '');
 }
+// 내가 올린 PDF 순서: 끌어 놓은 순서(ord), 없으면 최근에 올린 것부터
+function ownSorted() {
+  return S.books.filter(b => b.own).sort((a, b) => (a.ord ?? -a.added) - (b.ord ?? -b.added));
+}
+let ownDrag = null;
+$('#books').addEventListener('dragstart', e => { const c = e.target.closest?.('.book.own'); if (!c) return; ownDrag = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ownDrag); });
+$('#books').addEventListener('dragend', () => { ownDrag = null; document.querySelectorAll('.book.own').forEach(x => x.classList.remove('dragging', 'dropL', 'dropR')); });
+$('#books').addEventListener('dragover', e => {
+  const c = e.target.closest('.book.own'); if (!ownDrag || !c || c.dataset.id === ownDrag) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = c.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+  document.querySelectorAll('.book.own').forEach(x => x !== c && x.classList.remove('dropL', 'dropR'));
+  c.classList.toggle('dropL', !after); c.classList.toggle('dropR', after);
+});
+$('#books').addEventListener('drop', e => {
+  const c = e.target.closest('.book.own'); if (!ownDrag) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!c || c.dataset.id === ownDrag) return;
+  const L = ownSorted(), m = L.find(x => x.id === ownDrag), after = c.classList.contains('dropR');
+  L.splice(L.indexOf(m), 1); let to = L.findIndex(x => x.id === c.dataset.id); if (after) to++; L.splice(to, 0, m);
+  L.forEach((b, i) => b.ord = i); saveBooks(); gdSoon?.(); renderLibrary();
+}, true);
 let needName = null;
 $('#books').addEventListener('click', async e => {
+  const ren = e.target.closest('.ren');
+  if (ren) {
+    e.stopPropagation();
+    const b = S.books.find(x => x.id === ren.dataset.id), n = prompt('새 이름', b.title || b.analysis);
+    if (!n?.trim()) return;
+    b.title = n.trim(); saveBooks(); gdSoon?.(); renderLibrary(); return;
+  }
   const del = e.target.closest('.del');
   if (del) {
     e.stopPropagation();

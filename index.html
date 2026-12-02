@@ -136,7 +136,8 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .doc .del{position:absolute;top:8px;right:6px}
-.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:86px}.doc .nm{padding-right:80px;word-break:break-all}.doc:has(.snd) .nm{padding-right:120px}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
+.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:126px}.doc .ren{position:absolute;top:8px;right:86px}.doc .nm{padding-right:120px;word-break:break-all}.doc:has(.snd) .nm{padding-right:160px}
+.doc[draggable]{cursor:grab}.doc.dragging{opacity:.4}.doc.dropL{box-shadow:-4px 0 0 var(--accent)}.doc.dropR{box-shadow:4px 0 0 var(--accent)}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
 
@@ -1872,7 +1873,7 @@ function renderLib(fid = null) {
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       // 쪽 수·메모 수·책갈피 수는 보이지 않음 (찾기 결과의 폴더 이름, 한글 파일 표시만)
       const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
-      return `<div class="card doc" data-id="${esc(d.id)}"><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
+      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><button class="iconbtn ren" title="이름 바꾸기" aria-label="${esc(d.title)} 이름 바꾸기">✎</button><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
         ${mt ? `<div class="mt">${mt}</div>` : ''}
         <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
@@ -1891,6 +1892,10 @@ function renderLib(fid = null) {
   });
   $$('.doc').forEach(c => c.onclick = async e => {
     const d = D.docs.find(x => x.id === c.dataset.id);
+    if (e.target.closest('.ren')) {
+      const n = prompt('새 이름', d.title); if (!n?.trim() || n.trim() === d.title) return;
+      D.docs = D.docs.map(x => x.id === d.id ? {...x, title: n.trim()} : x); return renderLib(fid);
+    }
     if (e.target.closest('.dl')) return libDownload(d);
     if (e.target.closest('.snd')) return libSend(d);
     if (e.target.closest('.del')) {
@@ -1904,6 +1909,24 @@ function renderLib(fid = null) {
     }
     if (d.ext) return libDownload(d);   // 한글 파일: 브라우저에서 볼 수 없어 내려받기 (받은 파일을 한글로 열기)
     openViewer({fileId: d.id, title: d.title, type: 'application/pdf', onClose: () => renderLib(LIB_FOLDER)});
+  });
+  // 끌어서 순서 바꾸기 (찾기 중이 아닐 때): 놓은 카드 앞(왼쪽 반)·뒤(오른쪽 반)로 옮김
+  let dragId = null;
+  $$('.doc[draggable]').forEach(c => {
+    c.ondragstart = e => { dragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); };
+    c.ondragend = () => { dragId = null; $$('.doc').forEach(x => x.classList.remove('dragging', 'dropL', 'dropR')); };
+    c.ondragover = e => {
+      if (!dragId || dragId === c.dataset.id) return; e.preventDefault();
+      const r = c.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      c.classList.toggle('dropL', !after); c.classList.toggle('dropR', after);
+    };
+    c.ondragleave = () => c.classList.remove('dropL', 'dropR');
+    c.ondrop = e => {
+      e.preventDefault(); if (!dragId || dragId === c.dataset.id) return;
+      const after = c.classList.contains('dropR'), L = D.docs, from = L.findIndex(x => x.id === dragId);
+      const [m] = L.splice(from, 1); let to = L.findIndex(x => x.id === c.dataset.id); if (after) to++;
+      L.splice(to, 0, m); D.docs = L; renderLib(fid);
+    };
   });
 }
 function editLibFolder(f) {
