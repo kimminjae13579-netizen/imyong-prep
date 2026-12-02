@@ -298,7 +298,7 @@ async function share(req, env, me, t, sub) {
       if (p.by !== me.email) fail('내가 쓴 글만 고칠 수 있어요.', 403);
       const pics = body.pics ? sharePic(body.pics) : p.pics || [];
       if (!text && !pics.length) fail('글을 쓰거나 사진을 넣어 주세요.');
-      p.text = text; p.pics = pics; p.edited = Date.now(); return L;
+      p.text = text; p.pics = pics; if (body.cat) p.cat = shareCat(body.cat); p.edited = Date.now(); return L;
     });
     return out();
   }
