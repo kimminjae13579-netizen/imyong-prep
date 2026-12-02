@@ -84,6 +84,10 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 /* 첫 화면: 아이콘 타일 (태블릿 홈 화면처럼) — 윗줄 수업실연은 연한 초록, 아랫줄 면접은 연한 파랑 */
 .tiles{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:16px;margin-top:4px}   /* 윗줄 5칸(수업실연+타이머) · 아랫줄 4칸(면접) */
 .tiles .tile{grid-column:span 4}   /* 윗줄 5칸(수업실연+타이머) · 아랫줄 5칸(면접+문제나눔) */
+.shcats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:640px}
+.shcat{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;border:1px solid var(--line,#ddd);border-radius:16px;background:var(--card,#fff);cursor:pointer;font:inherit;color:inherit}
+.shcat:hover{border-color:var(--accent,#4a7)}
+.shcat .ic{font-size:34px}.shcat b{font-size:18px}.shcat small{color:var(--sub,#888);min-height:1em}
 /* 문제나눔: 밴드처럼 글 카드 · 사진은 잘리지 않고 너비 가득 · 댓글과 들여쓴 답글 */
 .shfeed{max-width:780px;margin:0 auto;display:grid;gap:18px}
 .shpost{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -3275,6 +3279,8 @@ function renderMsg() {
    · 댓글·답글이 달리면 관리자 휴대폰 알림 (서버에서)
    ========================================================= */
 let SH = null;   // 받아 온 글 목록
+let SH_CAT = null;   // 고른 게시판 (null이면 고르는 화면)
+const SH_CATS = {plan: {name: '지도안&수업실연', ic: '📝'}, intv: {name: '면접', ic: '🎤'}};
 const SH_URL = {};   // 사진 id → 화면에 쓸 주소
 const shPath = (rest = '') => `/t/${GD.team}/share${rest}`;
 const shOk = () => gdReady() && !!GD.team;
@@ -3320,12 +3326,20 @@ function renderShare(fromLoad) {
       <div class="empty shempty"><span class="ic">🧩</span>위쪽 ☁️에서 로그인하고 스터디에 들어가면 스터디원끼리 문제를 올리고 댓글을 달 수 있어요.</div>`;
     return;
   }
-  if (!fromLoad) shLoad();
-  const L = SH || [];
-  app().innerHTML = `<div class="lhead"><h1 class="h1">문제나눔</h1><button class="btn" id="shRe" title="새 글·댓글 받아 오기">↻ 새로고침</button><button class="btn primary" id="shNew">✏️ 글쓰기</button></div>
+  if (!fromLoad) { SH_CAT = null; shLoad(); }
+  if (!SH_CAT) {   // 먼저 게시판 고르기: 지도안&수업실연 · 면접
+    const n = c => SH ? SH.filter(p => (p.cat || 'plan') === c).length : '';
+    app().innerHTML = `<div class="lhead"><h1 class="h1">문제나눔</h1></div>
+      <div class="shcats">${Object.entries(SH_CATS).map(([k, v]) => `<button class="shcat" data-cat="${k}"><span class="ic">${v.ic}</span><b>${v.name}</b><small>${n(k) === '' ? '' : `글 ${n(k)}개`}</small></button>`).join('')}</div>`;
+    $$('.shcat').forEach(b => b.onclick = () => { SH_CAT = b.dataset.cat; renderShare(true); });
+    return;
+  }
+  const L = (SH || []).filter(p => (p.cat || 'plan') === SH_CAT);
+  app().innerHTML = `<div class="lhead"><button class="btn ghost" id="shBack" title="게시판 고르기">←</button><h1 class="h1">${SH_CATS[SH_CAT].name}</h1><button class="btn" id="shRe" title="새 글·댓글 받아 오기">↻ 새로고침</button><button class="btn primary" id="shNew">✏️ 글쓰기</button></div>
     ${SH === null ? '<div class="empty shempty">불러오는 중…</div>'
       : L.length ? `<div class="shfeed">${L.map(shPost).join('')}</div>`
       : '<div class="empty shempty"><span class="ic">🧩</span>아직 올린 글이 없어요. 「✏️ 글쓰기」로 문제를 올려 보세요.</div>'}`;
+  $('#shBack').onclick = () => { SH_CAT = null; renderShare(true); };
   $('#shRe').onclick = () => shLoad();
   $('#shNew').onclick = () => shWrite(null);
   // 사진: 아직 안 받은 것만 받아서 채움
@@ -3405,7 +3419,7 @@ function shWrite(p) {
           const id = uid(); await gdUpload('simg:' + id, news[i].blob); news[i].id = id; SH_URL[id] = news[i].url; delete news[i].blob;
         }
         const ids = pics.map(x => x.id);
-        SH = isNew ? await apiJ(shPath(), {id: uid(), text, pics: ids}) : await apiJ(shPath(`/${encodeURIComponent(p.id)}`), {text, pics: ids}, 'PUT');
+        SH = isNew ? await apiJ(shPath(), {id: uid(), cat: SH_CAT || 'plan', text, pics: ids}) : await apiJ(shPath(`/${encodeURIComponent(p.id)}`), {text, pics: ids}, 'PUT');
         gone.forEach(id => gdTrash('simg:' + id).catch(() => {}));
         renderShare(true);
       } catch (e) { toast(e.message); btn.disabled = false; return false; }

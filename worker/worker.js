@@ -268,12 +268,13 @@ async function teamRoute(req, env, me, p, url) {
    사진 파일은 팀 파일(files/imy/simg:<id>)로 따로 올림. 앱에는 이메일(by)을 보내지 않고 mine·canDel만 붙임.
    댓글·답글이 달리면 관리자 휴대폰 알림 (이름·내용은 안 보냄) */
 const SHARE_TEXT = 5000, SHARE_PICS = 20, SHARE_CMT = 2000;
+const shareCat = v => v === 'intv' ? 'intv' : 'plan';   // 지도안·수업실연(plan) · 면접(intv), 예전 글은 plan
 const shareKey = id => `teams/${id}/share.json`;
 const sharePic = v => (Array.isArray(v) ? v : []).map(String).filter(x => /^[\w-]{4,40}$/.test(x)).slice(0, SHARE_PICS);
 function shareView(env, me, L) {
   const adm = isAdmin(env, me.email);
   return (L || []).map(p => ({
-    id: p.id, name: p.name, text: p.text, pics: p.pics || [], at: p.at, edited: p.edited || 0,
+    id: p.id, cat: shareCat(p.cat), name: p.name, text: p.text, pics: p.pics || [], at: p.at, edited: p.edited || 0,
     mine: p.by === me.email, canDel: p.by === me.email || adm,
     comments: (p.comments || []).map(c => ({id: c.id, name: c.name, text: c.text, at: c.at, parent: c.parent || '', mine: c.by === me.email, canDel: c.by === me.email || adm}))
   }));
@@ -287,7 +288,7 @@ async function share(req, env, me, t, sub) {
     const text = String(body.text || '').trim().slice(0, SHARE_TEXT), pics = sharePic(body.pics);
     if (!text && !pics.length) fail('글을 쓰거나 사진을 넣어 주세요.');
     const id = /^[\w-]{4,40}$/.test(String(body.id || '')) ? String(body.id) : rid(12);
-    await mutate(env, key, L => { L = L || []; if (L.some(x => x.id === id)) return undefined; return [{id, by: me.email, name: me.name || '', text, pics, at: Date.now(), comments: []}, ...L]; });
+    await mutate(env, key, L => { L = L || []; if (L.some(x => x.id === id)) return undefined; return [{id, cat: shareCat(body.cat), by: me.email, name: me.name || '', text, pics, at: Date.now(), comments: []}, ...L]; });
     return out();
   }
   if (pid && !what && m === 'PUT') {   // 내 글 고치기 (글과 사진 목록)
