@@ -135,6 +135,9 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc:hover{border-color:var(--accent)}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
+.selbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 14px;border:2px solid var(--accent);border-radius:10px;background:#fff;font-size:14px}.selbar>span{margin-right:auto}
+.doc.picked{outline:3px solid var(--accent);outline-offset:2px}.doc.picked::after{content:'✓';position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800}
+#lselDl.on,#lselDel.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 .doc .dtop{display:flex;justify-content:flex-end;gap:2px;margin:-6px -4px 2px 0}.doc .nm{padding-right:0!important;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 [draggable=true]{cursor:grab}.dragging{opacity:.4}.dropL{box-shadow:-4px 0 0 var(--accent)!important}.dropR{box-shadow:4px 0 0 var(--accent)!important}.dropT{box-shadow:0 -4px 0 var(--accent)!important}.dropB{box-shadow:0 4px 0 var(--accent)!important}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
@@ -1859,7 +1862,7 @@ const libNorm = v => String(v || '').replace(/\s+/g, '').toLowerCase();
 function renderLib(fid = null) {
   const FS = D.libFolders;
   if (fid && !FS.some(f => f.id === fid)) fid = null;
-  if (LIB_FOLDER !== fid) LIB_Q = '';
+  if (LIB_FOLDER !== fid) { LIB_Q = ''; LSEL = null; }
   LIB_FOLDER = fid;
   const cur = FS.find(f => f.id === fid), inFold = d => (FS.some(f => f.id === d.folder) ? d.folder : null) === fid;
   const q = libNorm(LIB_Q), fname = id => FS.find(f => f.id === id)?.name;
@@ -1870,13 +1873,14 @@ function renderLib(fid = null) {
         <div class="nm">${esc(f.name)}</div><div class="mt">${n}개</div>
         <button class="iconbtn fed" data-f="edit" title="폴더 이름 바꾸기·지우기" aria-label="${esc(f.name)} 폴더 이름 바꾸기">✎</button></div>`;
     }).join('')}</div>` : '';
-  app().innerHTML = `<div class="lhead"><h1 class="h1">${cur ? '📁 ' + esc(cur.name) : '자료실'}</h1>${fid ? '<button class="btn" id="libFed">✎ 폴더 이름</button>' : '<button class="btn" id="newLibF">＋ 폴더 만들기</button>'}</div>
+  app().innerHTML = `<div class="lhead"><h1 class="h1">${cur ? '📁 ' + esc(cur.name) : '자료실'}</h1>${fid ? '<button class="btn" id="libFed">✎ 폴더 이름</button>' : '<button class="btn" id="newLibF">＋ 폴더 만들기</button>'}${D.docs.length ? `<button class="btn${LSEL?.mode === 'dl' ? ' on' : ''}" id="lselDl" title="파일을 골라 내려받기">⬇ 받기</button><button class="btn${LSEL?.mode === 'del' ? ' on' : ''}" id="lselDel" title="파일을 골라 지우기">🗑 삭제</button>` : ''}</div>
+    ${LSEL ? `<div class="selbar"><span>${LSEL.mode === 'dl' ? '받을' : '지울'} 파일을 누르세요 · <b>${LSEL.ids.size}개</b> 골랐어요</span><button class="btn small" data-s="all">전체 고르기</button><button class="btn small ${LSEL.mode === 'dl' ? 'primary' : 'danger'}" data-s="go"${LSEL.ids.size ? '' : ' disabled'}>${LSEL.mode === 'dl' ? `⬇ ${LSEL.ids.size}개 받기` : `🗑 ${LSEL.ids.size}개 지우기`}</button><button class="btn small ghost" data-s="x">취소</button></div>` : ''}
     ${D.docs.length ? `<div class="libq"><input type="search" id="libQ" placeholder="🔍 ${fid ? '이 폴더에서' : '자료실 전체에서'} 제목 찾기" value="${esc(LIB_Q)}" aria-label="자료 제목 찾기"></div>` : ''}
     <div id="libList">${folds}
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       // 쪽 수·메모 수·책갈피 수는 보이지 않음 (찾기 결과의 폴더 이름, 한글 파일 표시만)
       const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
-      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><div class="dtop">${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}<button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button><button class="iconbtn del" title="삭제">🗑</button></div>
+      return `<div class="card doc${LSEL?.ids.has(d.id) ? ' picked' : ''}" data-id="${esc(d.id)}"${q || LSEL ? '' : ' draggable="true"'}>${isAdmin() && GD.team && !d.ext ? `<div class="dtop"><button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button></div>` : ''}
         <div class="nm" title="더블클릭해서 이름 바꾸기">${esc(d.title)}</div>
         ${mt ? `<div class="mt">${mt}</div>` : ''}</div>`;
     }).join('')}</div>`
@@ -1898,21 +1902,28 @@ function renderLib(fid = null) {
     const d = D.docs.find(x => x.id === c.dataset.id), n = prompt('새 이름', d.title); if (!n?.trim() || n.trim() === d.title) return;
     D.docs = D.docs.map(x => x.id === d.id ? {...x, title: n.trim()} : x); renderLib(fid);
   });
+  // 위쪽 ⬇ 받기 · 🗑 삭제: 고르기 상태에서 카드를 눌러 고른 뒤 한꺼번에
+  if ($('#lselDl')) $('#lselDl').onclick = () => { LSEL = LSEL?.mode === 'dl' ? null : {mode: 'dl', ids: new Set()}; renderLib(fid); };
+  if ($('#lselDel')) $('#lselDel').onclick = () => { LSEL = LSEL?.mode === 'del' ? null : {mode: 'del', ids: new Set()}; renderLib(fid); };
+  if ($('.selbar')) $('.selbar').onclick = async e => {
+    const a = e.target.closest('[data-s]')?.dataset.s; if (!a) return;
+    if (a === 'x') { LSEL = null; return renderLib(fid); }
+    if (a === 'all') { docs.forEach(d => LSEL.ids.add(d.id)); return renderLib(fid); }
+    const L = D.docs.filter(d => LSEL.ids.has(d.id)); if (!L.length) return;
+    if (LSEL.mode === 'dl') { for (const d of L) { await libDownload(d, true); await new Promise(r => setTimeout(r, 350)); } toast(`${L.length}개를 내려받았어요`); }
+    else {
+      if (!confirm(`고른 ${L.length}개를 삭제할까요?\n메모·메모장도 함께 지워져요.`)) return;
+      for (const d of L) await libRemove(d);
+      toast(`${L.length}개를 삭제했어요`);
+    }
+    LSEL = null; renderLib(fid);
+  };
   $$('.doc').forEach(c => c.onclick = async e => {
+    if (LSEL) { e.stopPropagation(); const id = c.dataset.id; LSEL.ids.has(id) ? LSEL.ids.delete(id) : LSEL.ids.add(id); return renderLib(fid); }
     // 제목을 누르면 더블클릭인지 잠깐 기다렸다가 열기
     if (e.target.closest('.nm') && !e._go) { clearTimeout(c._t); if (e.detail === 1) c._t = setTimeout(() => c.onclick({target: e.target, _go: 1}), 260); return; }
     const d = D.docs.find(x => x.id === c.dataset.id);
-    if (e.target.closest('.dl')) return libDownload(d);
     if (e.target.closest('.snd')) return libSend(d);
-    if (e.target.closest('.del')) {
-      if (!confirm(`'${d.title}'을(를) 삭제할까요?`)) return;
-      D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); D.dropAnn(d.id);
-      for (const p of lsGet('padlist:pad:' + d.id, [])) if (p.id) await blobDel('pad:' + d.id + ':' + p.id);   // 더 만든 메모장도
-      localStorage.removeItem('imy:padlist:pad:' + d.id); localStorage.removeItem('imy:padcur:pad:' + d.id);
-      const U = padUser();   // 스터디에서 쓴 내 메모장도 (팀원 메모장은 각자 것이라 그대로 둠)
-      if (U) { await blobDel(`pad:${U}:${d.id}`); for (const p of lsGet(`padlist:pad:${U}:${d.id}`, [])) if (p.id) await blobDel(`pad:${U}:${d.id}:${p.id}`); localStorage.removeItem(`imy:padlist:pad:${U}:${d.id}`); }
-      return renderLib(fid);
-    }
     if (d.ext) return libDownload(d);   // 한글 파일: 브라우저에서 볼 수 없어 내려받기 (받은 파일을 한글로 열기)
     openViewer({fileId: d.id, title: d.title, type: 'application/pdf', onClose: () => renderLib(LIB_FOLDER)});
   });
@@ -1975,11 +1986,19 @@ async function libSend(d) {
   ], box => { $('#sdAll', box).onchange = e => $$('.sdT', box).forEach(x => x.checked = e.target.checked); });
 }
 // 자료 내려받기 (PDF·한글 파일 모두, 올린 이름 그대로)
-async function libDownload(d) {
-  const b = await blobGet('file:' + d.id).catch(() => null); if (!b) return toast('파일을 찾을 수 없어요.');
-  const x = document.createElement('a'); x.href = URL.createObjectURL(b); x.download = `${d.title}.${libExt(d)}`; x.click();
-  setTimeout(() => URL.revokeObjectURL(x.href), 2000);
-  toast(d.ext ? '한글 파일을 내려받았어요. 받은 파일을 열어 주세요.' : 'PDF를 내려받았어요.');
+async function libDownload(d, quiet) {
+  const b = await blobGet('file:' + d.id).catch(() => null); if (!b) return toast(`'${d.title}' 파일을 찾을 수 없어요.`);
+  const x = document.createElement('a'); x.href = URL.createObjectURL(b); x.download = `${d.title.replace(/[\\/:*?"<>|]/g, '_')}.${libExt(d)}`; x.click();
+  setTimeout(() => URL.revokeObjectURL(x.href), 4000);
+  if (!quiet) toast(d.ext ? '한글 파일을 내려받았어요. 받은 파일을 열어 주세요.' : 'PDF를 내려받았어요.');
+}
+let LSEL = null;   // 자료실 고르기 상태 {mode: 'dl'|'del', ids: Set}
+async function libRemove(d) {   // 파일 + 메모·메모장까지 지움
+  D.docs = D.docs.filter(x => x.id !== d.id); await blobDel('file:' + d.id); await blobDel('pad:' + d.id); D.dropAnn(d.id);
+  for (const p of lsGet('padlist:pad:' + d.id, [])) if (p.id) await blobDel('pad:' + d.id + ':' + p.id);   // 더 만든 메모장도
+  localStorage.removeItem('imy:padlist:pad:' + d.id); localStorage.removeItem('imy:padcur:pad:' + d.id);
+  const U = padUser();   // 스터디에서 쓴 내 메모장도 (팀원 메모장은 각자 것이라 그대로 둠)
+  if (U) { await blobDel(`pad:${U}:${d.id}`); for (const p of lsGet(`padlist:pad:${U}:${d.id}`, [])) if (p.id) await blobDel(`pad:${U}:${d.id}:${p.id}`); localStorage.removeItem(`imy:padlist:pad:${U}:${d.id}`); }
 }
 
 /* =========================================================
