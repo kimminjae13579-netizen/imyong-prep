@@ -137,7 +137,7 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .doc .del{position:absolute;top:8px;right:6px}
 .doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:126px}.doc .ren{position:absolute;top:8px;right:86px}.doc .nm{padding-right:120px;word-break:break-all}.doc:has(.snd) .nm{padding-right:160px}
-.doc[draggable]{cursor:grab}.doc.dragging{opacity:.4}.doc.dropL{box-shadow:-4px 0 0 var(--accent)}.doc.dropR{box-shadow:4px 0 0 var(--accent)}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
+[draggable=true]{cursor:grab}.dragging{opacity:.4}.dropL{box-shadow:-4px 0 0 var(--accent)!important}.dropR{box-shadow:4px 0 0 var(--accent)!important}.dropT{box-shadow:0 -4px 0 var(--accent)!important}.dropB{box-shadow:0 4px 0 var(--accent)!important}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
 
@@ -1890,6 +1890,7 @@ function renderLib(fid = null) {
     c.onclick = e => { const f = D.libFolders.find(x => x.id === c.dataset.id); if (e.target.closest('[data-f=edit]')) return editLibFolder(f); location.hash = '#intv/lib/' + f.id; };
     c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
   });
+  dragSort('.lfold', 'x', ids => { D.libFolders = orderBy(D.libFolders, ids); renderLib(fid); });
   $$('.doc').forEach(c => c.onclick = async e => {
     const d = D.docs.find(x => x.id === c.dataset.id);
     if (e.target.closest('.ren')) {
@@ -3551,11 +3552,13 @@ function editQ(q, common = false, toAns = false) {
 }
 
 function renderTypes() {
-  const list = D.types.map((t, i) => ({t, i})).sort((a, b) => typeRank(a.t.name) - typeRank(b.t.name) || a.i - b.i).map(x => x.t);
+  // 끌어서 순서를 바꾼 적이 있으면(ord) 그 순서, 아니면 기본 유형 순서
+  const key = (t, i) => t.ord ?? typeRank(t.name) * 1000 + i;
+  const list = D.types.map((t, i) => ({t, k: key(t, i)})).sort((a, b) => a.k - b.k).map(x => x.t);
   app().innerHTML = `<div class="lhead"><h1 class="h1">유형정리</h1><button class="btn primary edonly" id="addType">＋ 유형 추가</button></div>
     <div class="list" style="margin-bottom:10px"><div class="card row" id="typePad"><span class="ic">📒</span><div class="bd"><div class="nm">메모장</div></div></div></div>
     ${list.length ? `<div class="list">${list.map(t => {
-      return `<div class="card row" data-id="${esc(t.id)}"><span class="ic">🗂️</span>
+      return `<div class="card row" data-id="${esc(t.id)}" draggable="true"><span class="ic">🗂️</span>
         <div class="bd"><div class="nm">${esc(t.name)}</div></div>
         <button class="btn small edonly" data-e="edit">편집</button></div>`;
     }).join('')}</div>`
@@ -3567,7 +3570,34 @@ function renderTypes() {
     if (e.target.closest('[data-e]')) return editType(t);
     openType(t);
   });
+  dragSort('.row[data-id]', 'y', ids => { const all = D.types; ids.forEach((id, i) => { const t = all.find(x => x.id === id); if (t) t.ord = i; }); D.types = all; renderTypes(); });
 }
+/* 끌어서 순서 바꾸기 (공통): 카드에 draggable, 놓으면 새 순서의 id 목록을 done에 넘김
+   axis 'x' = 옆으로 놓인 카드(왼쪽 반 → 앞, 오른쪽 반 → 뒤), 'y' = 아래로 놓인 줄 */
+function dragSort(sel, axis, done) {
+  const els = $$(sel); let from = null;
+  const clear = () => els.forEach(x => x.classList.remove('dragging', 'dropL', 'dropR', 'dropT', 'dropB'));
+  els.forEach(c => {
+    c.setAttribute('draggable', 'true');
+    c.ondragstart = e => { from = c; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id); };
+    c.ondragend = () => { from = null; clear(); };
+    c.ondragover = e => {
+      if (!from || from === c) return; e.preventDefault();
+      const r = c.getBoundingClientRect(), after = axis === 'y' ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2;
+      els.forEach(x => x !== c && x.classList.remove('dropL', 'dropR', 'dropT', 'dropB'));
+      c.classList.toggle(axis === 'y' ? 'dropT' : 'dropL', !after); c.classList.toggle(axis === 'y' ? 'dropB' : 'dropR', after);
+      c.dataset.after = after ? '1' : '';
+    };
+    c.ondragleave = e => { if (!c.contains(e.relatedTarget)) c.classList.remove('dropL', 'dropR', 'dropT', 'dropB'); };
+    c.ondrop = e => {
+      e.preventDefault(); if (!from || from === c) return;
+      const ids = els.map(x => x.dataset.id).filter(id => id !== from.dataset.id);
+      let to = ids.indexOf(c.dataset.id); if (c.dataset.after) to++;
+      ids.splice(to, 0, from.dataset.id); clear(); done(ids);
+    };
+  });
+}
+const orderBy = (L, ids) => [...ids.map(id => L.find(x => x.id === id)).filter(Boolean), ...L.filter(x => !ids.includes(x.id))];
 function editType(t) {
   const isNew = !t; t = t ? {...t} : {id: uid(), name: '', desc: '', questions: [], checks: []};
   modal(isNew ? '🗂️ 유형 추가' : '🗂️ 유형 편집', `<div class="form">
@@ -3754,6 +3784,7 @@ function renderPractice(kind) {
     location.hash = `#${kind}/practice/${f.id}`;
   });
   $$('.fold').forEach(c => c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } });
+  dragSort('.fold', 'x', ids => { D.setFolders(kind, orderBy(D.folders(kind), ids)); renderPractice(kind); });
 }
 function editFolder(kind, f) {
   const isNew = !f, K = KIND[kind];

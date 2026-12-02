@@ -2,7 +2,7 @@
    · 이 사이트 파일(HTML·아이콘 등): 인터넷 먼저 → 고친 내용이 바로 반영, 끊기면 담아 둔 것으로 열기
    · 라이브러리(pdf.js 등)·글꼴: 담아 둔 것 먼저 (주소에 버전이 있어 바뀌지 않음)
    · 서버(workers.dev)·구글 로그인·AI 요청은 손대지 않음 */
-const CACHE = 'imy-v1';
+const CACHE = 'imy-v2';
 const CORE = ['./', 'index.html', '교과서 분석 학습자.html', 'manifest.json', 'imyong-icon-192.png', 'imyong-icon-512.png'];
 const CDN = /^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url), same = u.origin === location.origin;
   if (!same && !CDN.test(r.url)) return;   // 서버·로그인·AI는 그냥 통과
   if (same) {   // 이 사이트 파일: 인터넷 먼저 (고친 내용이 바로 보이게)
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
+    e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
       .catch(() => caches.match(r, {ignoreSearch: true}).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
     return;
   }
