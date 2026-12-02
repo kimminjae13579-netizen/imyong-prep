@@ -1567,9 +1567,31 @@ function showNews(next) {
   ]);
   return true;
 }
+/* 새 기능 안내창 3 (형광펜 색·다운·삭제·이름·순서): 2026-12-16까지만. 닫으면 이어서 위 안내창들이 뜸
+   「닫기」 하루 · 「일주일 동안 보지 않기」 7일 ('imysync:notice3Hide', 이 컴퓨터에만) */
+const NEWS3_END = new Date('2026-12-17T00:00:00+09:00').getTime();
+function showNews3(next) {
+  const now = Date.now();
+  if (now >= NEWS3_END || now < (+localStorage.getItem('imysync:notice3Hide') || 0)) return false;
+  const hide = days => { try { localStorage.setItem('imysync:notice3Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  modal('🎉 새 기능 안내', `<div class="notice">
+      <ol class="nlist">
+        <li><b>🖍 형광펜 색 추가</b> : 형광펜으로 메모한 곳에 색을 추가할 수 있습니다.</li>
+        <li><b>⬇ 다운</b> : 자료실, 교과서 분석에서 다운을 누르고 파일을 선택하면 해당 파일을 다운 받을 수 있습니다.</li>
+        <li><b>🗑 삭제</b> : 자료실, 교과서 분석에서 삭제를 누르고 파일을 선택하면 해당 파일을 삭제할 수 있습니다.</li>
+        <li><b>✎ 제목 바꾸기</b> : 자료실, 교과서 분석에서 제목을 더블클릭하면 제목을 바꿀 수 있습니다.</li>
+        <li><b>↔ 순서 바꾸기</b> : 자료실, 교과서 분석에서 파일을 드래그하면 순서를 바꿀 수 있습니다.</li>
+      </ol>
+      <p class="nfight">2차 준비 파이팅!!</p></div>`, [
+    {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
+    {label: '닫기', primary: true, onClick: () => hide(1)}
+  ]);
+  return true;
+}
 function showNotice() {
   if ($('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
-  if (!showNews(showOldNotice)) showOldNotice();
+  const rest = () => { if (!showNews(showOldNotice)) showOldNotice(); };
+  if (!showNews3(rest)) rest();
 }
 function showOldNotice() {
   const now = Date.now();
