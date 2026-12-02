@@ -136,7 +136,7 @@ main{max-width:1080px;margin:0 auto;padding:36px 20px 80px}
 .doc .nm{font-weight:700;padding-right:76px;font-size:17px}
 .doc .mt{font-size:13px;color:var(--sub)}
 .doc .del{position:absolute;top:8px;right:6px}
-.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:126px}.doc .ren{position:absolute;top:8px;right:86px}.doc .nm{padding-right:120px;word-break:break-all}.doc:has(.snd) .nm{padding-right:160px}
+.doc .dl{position:absolute;top:8px;right:46px}.doc .snd{position:absolute;top:8px;right:86px}.doc .nm{padding-right:80px;word-break:break-all}.doc:has(.snd) .nm{padding-right:120px}
 [draggable=true]{cursor:grab}.dragging{opacity:.4}.dropL{box-shadow:-4px 0 0 var(--accent)!important}.dropR{box-shadow:4px 0 0 var(--accent)!important}.dropT{box-shadow:0 -4px 0 var(--accent)!important}.dropB{box-shadow:0 4px 0 var(--accent)!important}   /* 오른쪽 위 단추가 제목을 가리지 않게 */
 .libq{margin:0 0 16px}.libq input{width:100%;max-width:420px;border:1px solid #C4D0CA;border-radius:8px;padding:10px 12px;background:#fff;font-size:15px}
 .fold .mt{font-size:13px;color:#7A6A3A}
@@ -1873,7 +1873,7 @@ function renderLib(fid = null) {
     ${docs.length ? `<div class="grid" style="margin-top:${folds ? 26 : 0}px">${docs.map(d => {
       // 쪽 수·메모 수·책갈피 수는 보이지 않음 (찾기 결과의 폴더 이름, 한글 파일 표시만)
       const mt = [q && !fid && fname(d.folder) ? `📁 ${esc(fname(d.folder))}` : '', d.ext ? `한글 파일 (.${esc(d.ext)}) · 누르면 내려받기` : ''].filter(Boolean).join(' · ');
-      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><button class="iconbtn ren" title="이름 바꾸기" aria-label="${esc(d.title)} 이름 바꾸기">✎</button><div class="nm">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
+      return `<div class="card doc" data-id="${esc(d.id)}"${q ? '' : ' draggable="true"'}><div class="nm" title="더블클릭해서 이름 바꾸기">${d.ext ? '📝' : '📄'} ${esc(d.title)}</div>
         ${mt ? `<div class="mt">${mt}</div>` : ''}
         <button class="iconbtn dl" title="내려받기" aria-label="${esc(d.title)} 내려받기">⬇</button>${isAdmin() && GD.team && !d.ext ? `<button class="iconbtn snd" title="다른 스터디로 보내기 (PDF + 관리자 메모)" aria-label="${esc(d.title)} 다른 스터디로 보내기">📤</button>` : ''}
         <button class="iconbtn del" title="삭제">🗑</button></div>`;
@@ -1891,12 +1891,15 @@ function renderLib(fid = null) {
     c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); c.click(); } };
   });
   dragSort('.lfold', 'x', ids => { D.libFolders = orderBy(D.libFolders, ids); renderLib(fid); });
+  $$('.doc .nm').forEach(nm => nm.ondblclick = e => {   // 제목 더블클릭 = 이름 바꾸기
+    e.stopPropagation(); const c = nm.closest('.doc'); clearTimeout(c._t);
+    const d = D.docs.find(x => x.id === c.dataset.id), n = prompt('새 이름', d.title); if (!n?.trim() || n.trim() === d.title) return;
+    D.docs = D.docs.map(x => x.id === d.id ? {...x, title: n.trim()} : x); renderLib(fid);
+  });
   $$('.doc').forEach(c => c.onclick = async e => {
+    // 제목을 누르면 더블클릭인지 잠깐 기다렸다가 열기
+    if (e.target.closest('.nm') && !e._go) { clearTimeout(c._t); if (e.detail === 1) c._t = setTimeout(() => c.onclick({target: e.target, _go: 1}), 260); return; }
     const d = D.docs.find(x => x.id === c.dataset.id);
-    if (e.target.closest('.ren')) {
-      const n = prompt('새 이름', d.title); if (!n?.trim() || n.trim() === d.title) return;
-      D.docs = D.docs.map(x => x.id === d.id ? {...x, title: n.trim()} : x); return renderLib(fid);
-    }
     if (e.target.closest('.dl')) return libDownload(d);
     if (e.target.closest('.snd')) return libSend(d);
     if (e.target.closest('.del')) {
