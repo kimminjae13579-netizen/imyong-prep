@@ -1567,9 +1567,9 @@ function showNews(next) {
   ]);
   return true;
 }
-/* 새 기능 안내창 3 (형광펜 색·다운·삭제·이름·순서): 2026-12-16까지만. 닫으면 이어서 위 안내창들이 뜸
+/* 새 기능 안내창 3 (형광펜 색·다운·삭제·이름·순서): 2026-12-08까지만 (일주일). 닫으면 이어서 위 안내창들이 뜸
    「닫기」 하루 · 「일주일 동안 보지 않기」 7일 ('imysync:notice3Hide', 이 컴퓨터에만) */
-const NEWS3_END = new Date('2026-12-17T00:00:00+09:00').getTime();
+const NEWS3_END = new Date('2026-12-09T00:00:00+09:00').getTime();
 function showNews3(next) {
   const now = Date.now();
   if (now >= NEWS3_END || now < (+localStorage.getItem('imysync:notice3Hide') || 0)) return false;
@@ -1588,10 +1588,26 @@ function showNews3(next) {
   ]);
   return true;
 }
+/* 안내창 4 (수업실연·면접 피드백 요청): 2026-12-09부터 일주일 (12-15까지)
+   「닫기」 하루 · 「일주일 동안 보지 않기」 7일 ('imysync:notice4Hide', 이 컴퓨터에만) */
+const NEWS4_START = new Date('2026-12-09T00:00:00+09:00').getTime(), NEWS4_END = new Date('2026-12-16T00:00:00+09:00').getTime();
+function showNews4(next) {
+  const now = Date.now();
+  if (now < NEWS4_START || now >= NEWS4_END || now < (+localStorage.getItem('imysync:notice4Hide') || 0)) return false;
+  const hide = days => { try { localStorage.setItem('imysync:notice4Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  modal('📢 피드백 안내', `<div class="notice">
+      <p style="margin:0 0 10px;line-height:1.7">수업실연, 면접 피드백을 받고 싶은 분들은 <b>관리자에게 요청하기</b>(위쪽 <b>📮</b>)를 통해서 요청해 주세요.</p>
+      <p class="nfight">2차 준비 파이팅!!</p></div>`, [
+    {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
+    {label: '닫기', primary: true, onClick: () => hide(1)}
+  ]);
+  return true;
+}
 function showNotice() {
   if ($('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
   const rest = () => { if (!showNews(showOldNotice)) showOldNotice(); };
-  if (!showNews3(rest)) rest();
+  const after3 = () => { if (!showNews3(rest)) rest(); };
+  if (!showNews4(after3)) after3();
 }
 function showOldNotice() {
   const now = Date.now();
