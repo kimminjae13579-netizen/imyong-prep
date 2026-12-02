@@ -1597,6 +1597,11 @@ function showNews4(next) {
   const hide = days => { try { localStorage.setItem('imysync:notice4Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('📢 피드백 안내', `<div class="notice">
       <p style="margin:0 0 10px;line-height:1.7">수업실연, 면접 피드백을 받고 싶은 분들은 <b>관리자에게 요청하기</b>(위쪽 <b>📮</b>)를 통해서 요청해 주세요.</p>
+      <p style="margin:14px 0 6px;font-weight:800">&lt;요청 방법&gt;</p>
+      <ol class="nlist">
+        <li>초대 링크 관리자에게 보내기</li>
+        <li>피드백을 원하는 것 더블클릭해서 핑크색으로 만들기<br><img src="feedback-pink.png" alt="더블클릭해서 핑크색이 된 기록 카드" style="display:block;width:100%;max-width:300px;margin-top:8px;border-radius:8px"></li>
+      </ol>
       <p class="nfight">2차 준비 파이팅!!</p></div>`, [
     {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
     {label: '닫기', primary: true, onClick: () => hide(1)}
