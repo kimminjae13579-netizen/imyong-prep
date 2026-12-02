@@ -320,7 +320,8 @@ async function share(req, env, me, t, sub) {
       if (C.length >= 500) fail('댓글이 너무 많아요.');
       C.push({id: rid(10), by: me.email, name: me.name || '', text, at: Date.now(), ...(parent ? {parent} : {})}); return L;
     });
-    notifyAdmin(env, me, '💬 문제나눔에 새 댓글이 달렸어요', '#share');
+    // 관리자가 팀원으로 들어가 있는 스터디의 댓글만 알림 (다른 스터디 댓글은 알리지 않음)
+    if (t.members.some(e => isAdmin(env, e))) notifyAdmin(env, me, '💬 문제나눔에 새 댓글이 달렸어요', '#share');
     return out();
   }
   if (pid && what === 'c' && cid && m === 'DELETE') {   // 댓글을 지우면 그 답글도
