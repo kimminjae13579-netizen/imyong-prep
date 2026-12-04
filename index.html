@@ -3417,6 +3417,8 @@ let SH = null;   // 받아 온 글 목록
 let SH_CAT = 'all';   // 보기 필터: all · plan · intv
 const SH_CATS = {plan: {name: '지도안&수업실연', ic: '📝'}, intv: {name: '면접', ic: '🎤'}};
 const SH_URL = {};   // 사진 id → 화면에 쓸 주소
+// 휴대폰·태블릿(터치 화면)에서는 Enter가 줄바꿈, 등록은 단추로
+const SH_TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 const shPath = (rest = '') => `/t/${GD.team}/share${rest}`;
 const shOk = () => gdReady() && !!GD.team;
 function shAgo(t) {
@@ -3439,7 +3441,7 @@ async function shPic(id) {
 }
 function shCmt(p, c, kids) {
   return `<div class="shc" data-c="${esc(c.id)}"><div class="cb"><b>${esc(c.name || '스터디원')}</b>${linkify(c.text)}</div>
-    <div class="ca"><span>${esc(shAgo(c.at))}</span><button data-a="re">답글</button>${c.canDel ? '<button data-a="cdel">삭제</button>' : ''}</div>
+    <div class="ca"><span>${esc(shAgo(c.at))}${c.edited ? ' · 고침' : ''}</span><button data-a="re">답글</button>${c.mine ? '<button data-a="cedit">수정</button>' : ''}${c.canDel ? '<button data-a="cdel">삭제</button>' : ''}</div>
     ${kids ? `<div class="shr">${kids.map(k => shCmt(p, k, null)).join('')}</div>` : ''}</div>`;
 }
 function shPost(p) {
@@ -3452,7 +3454,7 @@ function shPost(p) {
     ${p.pics.length ? `<div class="shpics">${p.pics.map(id => `<img data-pic="${esc(id)}" alt="올린 사진"${SH_URL[id] ? ` src="${esc(SH_URL[id])}"` : ''}>`).join('')}</div>` : ''}
     <div class="shcm">${p.comments.length ? `<div class="shcn">댓글 ${p.comments.length}</div>` : ''}
       ${top.map(c => shCmt(p, c, p.comments.filter(k => k.parent === c.id))).join('')}
-      <div class="shin"><textarea rows="1" placeholder="댓글을 남겨 주세요 (Enter 등록, Shift+Enter 줄바꿈)" aria-label="댓글 쓰기"></textarea><button class="btn small primary" data-a="cadd">등록</button></div>
+      <div class="shin"><textarea rows="1" placeholder="${SH_TOUCH ? '댓글을 남겨 주세요' : '댓글을 남겨 주세요 (Enter 등록, Shift+Enter 줄바꿈)'}" aria-label="댓글 쓰기"></textarea><button class="btn small primary" data-a="cadd">등록</button></div>
     </div></article>`;
 }
 function renderShare(fromLoad) {
@@ -3485,8 +3487,9 @@ function renderShare(fromLoad) {
     const hook = (ta, btn, parent) => {
       const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight + 2) + 'px'; };
       ta.oninput = grow;
-      ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(ta, parent); } };
+      ta.onkeydown = e => { if (!SH_TOUCH && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(ta, parent); } };
       btn.onclick = () => send(ta, parent);
+      grow();
     };
     const main = $('.shcm > .shin', card); hook($('textarea', main), $('button', main), '');
     card.onclick = async e => {
@@ -3503,6 +3506,33 @@ function renderShare(fromLoad) {
         if (!confirm('이 댓글을 지울까요? 달린 답글도 함께 지워져요.')) return;
         try { SH = await apiJ(shPath(`/${encodeURIComponent(p.id)}/c/${encodeURIComponent(cEl.dataset.c)}`), undefined, 'DELETE'); renderShare(true); }
         catch (err) { toast(err.message); }
+        return;
+      }
+      if (a === 'cedit') {   // 내 댓글 고치기: 그 자리에서 글 칸으로 바꿈
+        if ($(':scope > .shin.shed', cEl)) return $(':scope > .shin.shed textarea', cEl).focus();
+        const c = p.comments.find(x => x.id === cEl.dataset.c); if (!c) return;
+        const cb = $(':scope > .cb', cEl), ca = $(':scope > .ca', cEl);
+        cb.style.display = ca.style.display = 'none';
+        cb.insertAdjacentHTML('afterend', `<div class="shin shed"><textarea rows="1" aria-label="댓글 고치기"></textarea><button class="btn small" data-x="no">취소</button><button class="btn small primary" data-x="ok">저장</button></div>`);
+        const box = $(':scope > .shin.shed', cEl), ta = $('textarea', box);
+        ta.value = c.text;
+        const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight + 2) + 'px'; };
+        ta.oninput = grow; grow();
+        const close = () => { box.remove(); cb.style.display = ca.style.display = ''; };
+        const save = async () => {
+          const text = ta.value.trim(); if (!text) return ta.focus();
+          if (text === c.text.trim()) return close();
+          ta.disabled = true;
+          try { SH = await apiJ(shPath(`/${encodeURIComponent(p.id)}/c/${encodeURIComponent(c.id)}`), {text}, 'PUT'); renderShare(true); }
+          catch (err) { toast(err.message); ta.disabled = false; }
+        };
+        ta.onkeydown = e => {
+          if (e.key === 'Escape') { e.preventDefault(); close(); }
+          else if (!SH_TOUCH && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+        };
+        $('[data-x=no]', box).onclick = e => { e.stopPropagation(); close(); };
+        $('[data-x=ok]', box).onclick = e => { e.stopPropagation(); save(); };
+        ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
         return;
       }
       if (a === 're') {   // 답글 쓰는 칸: 그 댓글(답글이면 그 위 댓글) 아래에

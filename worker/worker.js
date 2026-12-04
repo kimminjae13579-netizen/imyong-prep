@@ -277,7 +277,7 @@ function shareView(env, me, L) {
   return (L || []).map(p => ({
     id: p.id, cat: shareCat(p.cat), name: p.name, text: p.text, pics: p.pics || [], at: p.at, edited: p.edited || 0,
     mine: p.by === me.email, canDel: p.by === me.email || adm,
-    comments: (p.comments || []).map(c => ({id: c.id, name: c.name, text: c.text, at: c.at, parent: c.parent || '', mine: c.by === me.email, canDel: c.by === me.email || adm}))
+    comments: (p.comments || []).map(c => ({id: c.id, name: c.name, text: c.text, at: c.at, edited: c.edited || 0, parent: c.parent || '', mine: c.by === me.email, canDel: c.by === me.email || adm}))
   }));
 }
 async function share(req, env, me, t, sub) {
@@ -323,6 +323,15 @@ async function share(req, env, me, t, sub) {
     });
     // 관리자가 팀원으로 들어가 있는 스터디의 댓글만 알림 (다른 스터디 댓글은 알리지 않음)
     if (t.members.some(e => isAdmin(env, e))) notifyAdmin(env, me, '💬 문제나눔에 새 댓글이 달렸어요', '#share');
+    return out();
+  }
+  if (pid && what === 'c' && cid && m === 'PUT') {   // 내 댓글 · 답글 고치기
+    const text = String(body.text || '').trim().slice(0, SHARE_CMT); if (!text) fail('댓글을 써 주세요.');
+    await mutate(env, key, L => {
+      const p = (L || []).find(x => x.id === pid), c = p?.comments?.find(x => x.id === cid); if (!c) fail('지워진 댓글이에요.', 404);
+      if (c.by !== me.email) fail('내가 쓴 댓글만 고칠 수 있어요.', 403);
+      c.text = text; c.edited = Date.now(); return L;
+    });
     return out();
   }
   if (pid && what === 'c' && cid && m === 'DELETE') {   // 댓글을 지우면 그 답글도
