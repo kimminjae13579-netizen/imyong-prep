@@ -1030,6 +1030,16 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .faq.open .qed{display:flex}
 .edonly{display:none!important}
 body.editing .edonly{display:inline-flex!important}
+/* 휴대폰 가로: 칠판 받침·왼쪽 글 칸을 작게 해서 칠판을 크게 */
+@media (max-height:500px){
+  .ov.chalkov .bdside{flex-basis:200px;min-width:180px}
+  .ov.chalkov .bdnotes li{padding:8px 0;font-size:14px}
+  .ov.chalkov .bdnotes b{font-size:15px}
+  .ov.chalkov .bdwall{padding:6px 8px 0}
+  .ov.chalkov .bdframe{border-width:8px}
+  .bdtray{gap:14px;padding:8px 14px 10px;margin:0 -8px}
+  .trayb{padding:6px 14px;min-height:40px;font-size:15px}
+}
 /* ---------- 휴대폰 전용 배치 (600px 이하, 컴퓨터·태블릿은 그대로) ---------- */
 @media (max-width:600px){
   .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -1063,8 +1073,13 @@ body.editing .edonly{display:inline-flex!important}
   .tmnum svg{height:auto;width:100%}
   /* 만능틀 칠판: 칠판을 넓게 그대로 두고 옆으로 밀어서 봄 */
   .ov.chalkov .bdwall{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-  .ov.chalkov .bdframe{flex:none;width:900px;min-width:900px}
-  .bdtray{gap:14px;padding:14px 18px 16px}
+  /* 세로 휴대폰: 칠판은 컴퓨터와 같은 비율(가로 820px)로 두고 옆으로 밀어 봄, 남는 높이는 위쪽 글 칸이 씀 */
+  .ov.chalkov .bdside{flex:1 1 auto;max-height:none;min-height:120px}
+  .ov.chalkov .bdwall{flex:none;padding:6px 6px 0}
+  .ov.chalkov .bdframe{flex:none;border-width:8px;width:820px;min-width:0}
+  .ov.chalkov .bdboard{flex:none;aspect-ratio:1.9}
+  .bdtray{gap:14px;padding:10px 14px 12px;margin:0 -8px}
+  .trayb{padding:6px 14px;min-height:42px;font-size:15px}
   /* 면접 기록: 받아쓴 글·영상이 폭에 맞게 */
   .ed.uni .segs{padding:10px;gap:6px 8px}
   .ed.uni .vidsec video,.ed.uni .vbox video{width:100%;height:auto;max-height:none}
