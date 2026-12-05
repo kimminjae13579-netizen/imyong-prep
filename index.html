@@ -3952,7 +3952,7 @@ function foldersFixed(kind) {
 function renderPractice(kind) {
   CUR_FOLDER = null;
   const K = KIND[kind], F = foldersFixed(kind);
-  app().innerHTML = `<div class="lhead"><h1 class="h1">${K.name} 연습</h1>${F.some(x => (x.checklist || []).some(g => g.items.length)) ? '<button class="btn" id="avgCk">📊 평균 체크리스트</button>' : ''}<button class="btn primary" id="newFold">＋ 폴더 만들기</button></div>
+  app().innerHTML = `<div class="lhead"><h1 class="h1">${K.name} 연습</h1><button class="btn primary" id="newFold">＋ 폴더 만들기</button></div>
     ${F.length ? `<div class="folds">${F.map(f => {
       return `<div class="fold" data-id="${esc(f.id)}" role="link" tabindex="0" aria-label="${esc(f.name)} 폴더 열기">
         <div class="nm">${esc(f.name)}</div>
@@ -3960,7 +3960,6 @@ function renderPractice(kind) {
     }).join('')}</div>`
     : `<div class="empty"><span class="ic">📁</span>아직 폴더가 없어요.</div>`}`;
   $('#newFold').onclick = () => editFolder(kind, null);
-  if ($('#avgCk')) $('#avgCk').onclick = () => openAvgChecklist(kind);
   $$('.fold').forEach(c => c.onclick = e => {
     const f = D.folders(kind).find(x => x.id === c.dataset.id);
     if (e.target.closest('[data-f=edit]')) return editFolder(kind, f);
