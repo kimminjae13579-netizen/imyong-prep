@@ -802,6 +802,23 @@ body.docking .pad{display:none}
   body.padOn .main{grid-template-columns:1fr}
   body.padOn .pad{display:flex!important;position:fixed;inset:0;z-index:40;border:none}
 }
+/* ---------- 휴대폰 전용 배치 (600px 이하) ---------- */
+@media (max-width:600px){
+  #palette{position:fixed;left:0;right:0;top:auto!important;bottom:0;width:auto!important;flex-direction:row;align-items:center;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;overflow-x:auto;z-index:30}
+  #palette .ph{display:none}
+  .tool{flex:none;font-size:22px!important;padding:6px 10px!important;min-width:58px}
+  .tool span{font-size:12px!important;margin-top:2px}
+  #palette .hcsec{flex:none}
+  body.edit #pages,body.learn #pages{padding-right:8px;padding-bottom:120px}
+  .modal{padding:8px;align-items:flex-end}
+  .modal .box{width:100%!important;max-height:92vh}
+  .modal.dock-memo .box{height:55vh}
+  .modal.dock-memo .memo textarea{min-height:24vh}
+  .btn{min-height:44px}
+  input,textarea,select{font-size:16px}
+  table{display:block;overflow-x:auto}
+  .books{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body class="learn" data-view="pdf">

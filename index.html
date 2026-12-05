@@ -1030,6 +1030,39 @@ table.mbt2.hot{text-decoration:none;border-bottom:3px solid #E8574A}
 .faq.open .qed{display:flex}
 .edonly{display:none!important}
 body.editing .edonly{display:inline-flex!important}
+/* ---------- 휴대폰 전용 배치 (600px 이하, 컴퓨터·태블릿은 그대로) ---------- */
+@media (max-width:600px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tiles .tile{grid-column:span 1;min-height:104px;padding:14px 4px;gap:8px}
+  .tile .tnm{font-size:14.5px;word-break:keep-all}
+  .top .in{padding:6px 10px;gap:4px;min-height:54px}
+  .top .iconbtn,.top .btn{min-width:40px;min-height:40px}
+  .grid:has(> .doc){grid-template-columns:1fr!important}
+  .doc{padding:14px 14px 12px}
+  .modal{padding:8px;align-items:flex-end}
+  .modal .box,.modal .box.wide,.modal .box.gdbox{width:100%;max-height:92vh;border-radius:14px}
+  .modal .mb{overflow-y:auto}
+  .modal .mf{flex-wrap:wrap;padding:10px 12px}
+  .modal .mf button{min-height:44px;flex:1 1 auto}
+  .modal .mf .danger{margin-right:0}
+  .ed .wrap{grid-template-columns:1fr;gap:12px}
+  .btn{min-height:44px}
+  input,textarea,select{font-size:16px}
+  /* PDF 보기: 큰 도구판 → 아래쪽 가로 막대 */
+  .pvpal{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;flex-direction:row;align-items:center;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0;overflow-x:auto;z-index:20}
+  .pvpal .ph{display:none}
+  .pvpal .tool{flex:none;font-size:22px;padding:6px 10px;min-width:58px}
+  .pvpal .tool span{font-size:12px;margin-top:2px}
+  .pvpal .hcsec{flex:none}
+  .pvpages{padding-bottom:110px}
+  /* PDF 메모 창: 아래에서 올라오는 창 */
+  .modal.pvdock{align-items:flex-end;justify-content:stretch}
+  .modal.pvdock .box{width:100%;max-width:none;height:55vh;border-radius:14px 14px 0 0;border-left:none;border-top:5px solid #2F9E44}
+  .modal.pvdock textarea{min-height:24vh}
+  .ov.pv.mdock .body{padding-left:0;padding-bottom:55vh}
+  .tmnum svg{height:auto;width:100%}
+  table{display:block;overflow-x:auto}
+}
 </style>
 </head>
 <body>
