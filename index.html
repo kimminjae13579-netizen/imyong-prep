@@ -396,7 +396,7 @@ button.segt:hover{background:var(--accent);color:#fff}
 .vidnone b{color:var(--ink);font-size:17px}
 .vidnone:hover{border-color:var(--accent);background:#EEF2F8}
 .vidsec .vbox video{max-height:42vh}
-@media (max-width:900px){.ed.uni .lcol > .scr .segs{flex:none;max-height:460px}}
+@media (max-width:900px){.ed.uni .lcol > .scr .segs{flex:none;max-height:460px}.ed.uni .lcol > .scr,.ed.uni .lcol > .scr #scrBox{flex:none}.ed.uni .lcol > .scr #scrBox > textarea{flex:none;min-height:260px}.segs p{overflow-wrap:anywhere}}
 /* 면접: 문제 사진 칸 높이 = 영상 칸 높이 (스크립트로 맞춤), 받아쓴 글 칸 = 영상 + 문제 사진 높이 */
 .ed.uni .lcol > .scr .segs{min-height:160px}
 .ed.uni .side{align-self:start}
@@ -1061,6 +1061,15 @@ body.editing .edonly{display:inline-flex!important}
   .modal.pvdock textarea{min-height:24vh}
   .ov.pv.mdock .body{padding-left:0;padding-bottom:55vh}
   .tmnum svg{height:auto;width:100%}
+  /* 만능틀 칠판: 칠판을 넓게 그대로 두고 옆으로 밀어서 봄 */
+  .ov.chalkov .bdwall{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  .ov.chalkov .bdframe{flex:none;width:900px;min-width:900px}
+  .bdtray{gap:14px;padding:14px 18px 16px}
+  /* 면접 기록: 받아쓴 글·영상이 폭에 맞게 */
+  .ed.uni .segs{padding:10px;gap:6px 8px}
+  .ed.uni .vidsec video,.ed.uni .vbox video{width:100%;height:auto;max-height:none}
+  .eddur{white-space:normal}
+  .edtitle{font-size:21px}
   table{display:block;overflow-x:auto}
 }
 </style>
