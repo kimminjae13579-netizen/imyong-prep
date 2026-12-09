@@ -1613,13 +1613,15 @@ const NOTICE_END = new Date('2026-12-07T00:00:00+09:00').getTime();
 // 시험 중: true면 「닫기」·「일주일 동안 보지 않기」를 눌러도 첫 화면을 열 때마다 뜸 (시험이 끝나면 false로)
 const NOTICE_TEST = false;
 let noticeShown = false;
+// 톱니 → 「안내창 확인하기」: true인 동안은 날짜·숨김과 상관없이 안내창을 모두 다시 보여 줌 (숨김 기록은 바꾸지 않음)
+let noticeForce = false;
 /* 새 기능 안내창 (타이머·문제나눔): 2026-12-07까지만. 기존 안내창과 따로 — 이것을 닫으면 이어서 기존 안내창이 뜸 (각각 따로 숨김)
    「닫기」 하루 · 「일주일 동안 보지 않기」 7일 ('imysync:notice2Hide', 이 컴퓨터에만) */
 const NEWS_END = new Date('2026-12-08T00:00:00+09:00').getTime();
 function showNews(next) {
   const now = Date.now();
-  if (now >= NEWS_END || now < (+localStorage.getItem('imysync:notice2Hide') || 0)) return false;
-  const hide = days => { try { localStorage.setItem('imysync:notice2Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  if (!noticeForce && (now >= NEWS_END || now < (+localStorage.getItem('imysync:notice2Hide') || 0))) return false;
+  const hide = days => { if (!noticeForce) try { localStorage.setItem('imysync:notice2Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('🎉 새 기능 안내', `<div class="notice">
       <ol class="nlist">
         <li><b>⏱ 타이머 기능</b> : 현장에 있는 타이머와 비슷한 디자인으로 만들었습니다.</li>
@@ -1636,8 +1638,8 @@ function showNews(next) {
 const NEWS3_END = new Date('2026-12-09T00:00:00+09:00').getTime();
 function showNews3(next) {
   const now = Date.now();
-  if (now >= NEWS3_END || now < (+localStorage.getItem('imysync:notice3Hide') || 0)) return false;
-  const hide = days => { try { localStorage.setItem('imysync:notice3Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  if (!noticeForce && (now >= NEWS3_END || now < (+localStorage.getItem('imysync:notice3Hide') || 0))) return false;
+  const hide = days => { if (!noticeForce) try { localStorage.setItem('imysync:notice3Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('🎉 새 기능 안내', `<div class="notice">
       <ol class="nlist">
         <li><b>🖍 형광펜 색 추가</b> : 형광펜으로 메모한 곳에 색을 추가할 수 있습니다.</li>
@@ -1657,8 +1659,8 @@ function showNews3(next) {
 const NEWS4_START = new Date('2026-12-09T00:00:00+09:00').getTime(), NEWS4_END = new Date('2026-12-16T00:00:00+09:00').getTime();
 function showNews4(next) {
   const now = Date.now();
-  if (now < NEWS4_START || now >= NEWS4_END || now < (+localStorage.getItem('imysync:notice4Hide') || 0)) return false;
-  const hide = days => { try { localStorage.setItem('imysync:notice4Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  if (!noticeForce && (now < NEWS4_START || now >= NEWS4_END || now < (+localStorage.getItem('imysync:notice4Hide') || 0))) return false;
+  const hide = days => { if (!noticeForce) try { localStorage.setItem('imysync:notice4Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('📢 피드백 안내', `<div class="notice">
       <p style="margin:0 0 10px;line-height:1.7">수업실연, 면접 피드백을 받고 싶은 분들은 <b>관리자에게 요청하기</b>(위쪽 <b>📮</b>)를 통해서 요청해 주세요.</p>
       <p style="margin:14px 0 6px;font-weight:800">&lt;요청 방법&gt;</p>
@@ -1677,8 +1679,8 @@ function showNews4(next) {
 const NEWS5_START = new Date('2026-12-09T00:00:00+09:00').getTime(), NEWS5_END = new Date('2026-12-16T00:00:00+09:00').getTime();
 function showNews5(next) {
   const now = Date.now();
-  if (now < NEWS5_START || now >= NEWS5_END || now < (+localStorage.getItem('imysync:notice5Hide') || 0)) return false;
-  const hide = days => { try { localStorage.setItem('imysync:notice5Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
+  if (!noticeForce && (now < NEWS5_START || now >= NEWS5_END || now < (+localStorage.getItem('imysync:notice5Hide') || 0))) return false;
+  const hide = days => { if (!noticeForce) try { localStorage.setItem('imysync:notice5Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('🎉 새 기능 안내', `<div class="notice">
       <p style="margin:0 0 10px;line-height:1.7">안녕하세요. 제가 만든 앱을 많이 사용해 주셔서 감사합니다. 생각보다 많은 분들이 이 앱을 사용해 주셔서 제 지갑이 너무 빨리 털리고 있습니다. 아시다시피 교사의 지갑은 채워지는 속도가 너무 느립니다... 그래서 <b>영상 올리는 방법을 바꿨습니다.</b></p>
       <ol class="nlist">
@@ -1694,16 +1696,22 @@ function showNews5(next) {
   return true;
 }
 function showNotice() {
+  noticeForce = false;
   if ($('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
   const rest = () => { if (!showNews(showOldNotice)) showOldNotice(); };
   const after3 = () => { if (!showNews3(rest)) rest(); };
   const after4 = () => { if (!showNews4(after3)) after3(); };
   if (!showNews5(after4)) after4();
 }
+// 지금까지의 안내창을 새것부터 차례로 다시 봄
+function showAllNotices() {
+  noticeForce = true;
+  showNews5(() => showNews4(() => showNews3(() => showNews(() => showOldNotice()))));
+}
 function showOldNotice() {
   const now = Date.now();
-  if (now >= NOTICE_END || (!NOTICE_TEST && now < (+localStorage.getItem('imysync:noticeHide') || 0)) ||$('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, '')) return;
-  const hide = days => { try { localStorage.setItem('imysync:noticeHide', String(Date.now() + days * 864e5)); } catch {} };
+  if (!noticeForce && (now >= NOTICE_END || (!NOTICE_TEST && now < (+localStorage.getItem('imysync:noticeHide') || 0)) ||$('#modalRoot').innerHTML || location.hash.replace(/^#\/?/, '').replace(/^home$/, ''))) return;
+  const hide = days => { if (noticeForce) { noticeForce = false; return; } try { localStorage.setItem('imysync:noticeHide', String(Date.now() + days * 864e5)); } catch {} };
   modal('📢 안내', `<div class="notice">
       <ol class="nlist">
         <li>임용고시 2차를 준비할 수 있는 앱입니다. 사용 방법이 궁금하시면 <b>톱니(⚙️) → 사용설명서</b>를 눌러서 사용법을 확인하시면 됩니다.</li>
@@ -4898,6 +4906,7 @@ $('#msgBtn').onclick = () => { location.hash = '#msg'; };
 $('#setBtn').onclick = () => {
   modal('⚙️ 백업', `<div class="form">
     <div class="fl"><label>사용설명서</label><div style="display:flex;gap:8px"><a class="btn" id="manualDl" href="manual.hwpx" download="임용 준비 앱 사용설명서.hwpx" style="text-decoration:none">⬇ 다운</a></div></div>
+    <div class="fl"><label>안내</label><div style="display:flex;gap:8px"><button class="btn" id="noticeAll">📢 안내창 확인하기</button></div></div>
     <div class="fl"><label>자료 (만능틀 · 자료실 · 유형정리)</label><div style="display:flex;gap:8px"><button class="btn" id="exC">⬇ 내보내기</button><button class="btn" id="imC">⬆ 불러오기</button></div></div>
     <div class="fl"><label>내 기록 (연습 기록 · 답변 · 메모 · 책갈피)</label><div style="display:flex;gap:8px"><button class="btn" id="exM">⬇ 내보내기</button><button class="btn" id="imM">⬆ 불러오기</button></div>
       <span class="hint">영상까지 옮기려면 아래 전부 옮기기를 쓰세요.</span></div>
@@ -4905,6 +4914,7 @@ $('#setBtn').onclick = () => {
       <span class="hint">다른 주소나 다른 브라우저로 옮길 때 파일 하나로 모두 옮겨요. 영상이 많으면 파일이 커요.</span></div>
     <div class="hint" id="quota" style="font-size:13px;color:var(--sub)"></div></div>`, [{label: '닫기', primary: true}], box => {
     navigator.storage?.estimate?.().then(e => $('#quota', box).textContent = `사용 중 ${(e.usage / 1048576).toFixed(0)}MB`);
+    $('#noticeAll', box).onclick = showAllNotices;
     $('#exC', box).onclick = exportContent; $('#exM', box).onclick = exportMine; $('#exA', box).onclick = exportAll;
     $('#imC', box).onclick = $('#imM', box).onclick = $('#imA', box).onclick = async () => {
       const f = await pickFile('application/json,.json,.imy'); if (!f) return;
