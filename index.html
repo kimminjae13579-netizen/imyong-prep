@@ -1695,13 +1695,13 @@ function showNotice() {
 }
 // 톱니 → 「안내창 확인하기」: 지금까지의 안내창 제목 목록 → 제목을 누르면 그 안내를 「닫기」만 있는 창으로 봄
 const NOTICE_LIST = [
-  ['🎥 영상 올리는 방법 변경', showNews5], ['📢 수업실연·면접 피드백 요청', showNews4],
-  ['🖍 형광펜 색·다운·삭제·이름·순서', showNews3], ['⏱ 타이머·🧩 문제나눔', showNews], ['📢 처음 안내', () => showOldNotice()]
+  ['2026.12.9', '🎥 영상 올리는 방법 변경', showNews5], ['2026.12.9', '📢 수업실연·면접 피드백 요청', showNews4],
+  ['2026.12.2', '🖍 형광펜 색·다운·삭제·이름·순서', showNews3], ['2026.12.1', '⏱ 타이머·🧩 문제나눔', showNews], ['2026.11.29', '📢 처음 안내', () => showOldNotice()]
 ];
 function showAllNotices() {
-  modal('📢 안내창 확인하기', `<div class="form"><span class="hint">보고 싶은 안내를 누르세요.</span>${NOTICE_LIST.map(([t], i) => `<button class="btn" data-n="${i}" style="justify-content:flex-start;text-align:left">${t}</button>`).join('')}</div>`,
+  modal('📢 안내창 확인하기', `<div class="form">${NOTICE_LIST.map(([d, t], i) => `<button class="btn" data-n="${i}" style="justify-content:flex-start;text-align:left"><span style="color:var(--sub);font-size:13px;min-width:86px;display:inline-block">${d}</span>${t}</button>`).join('')}</div>`,
     [{label: '닫기', primary: true}], box => $$('[data-n]', box).forEach(b => b.onclick = () => {
-      noticeForce = true; try { NOTICE_LIST[+b.dataset.n][1](() => {}); } finally { noticeForce = false; }
+      noticeForce = true; try { NOTICE_LIST[+b.dataset.n][2](() => {}); } finally { noticeForce = false; }
     }));
 }
 function showOldNotice() {
