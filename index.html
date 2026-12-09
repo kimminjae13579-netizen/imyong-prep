@@ -1692,9 +1692,9 @@ function showNews6(next) {
   if (!noticeForce && (now < NEWS6_START || now >= NEWS6_END || now < (+localStorage.getItem('imysync:notice6Hide') || 0))) return false;
   const hide = days => { try { localStorage.setItem('imysync:notice6Hide', String(Date.now() + days * 864e5)); } catch {} setTimeout(next, 350); };
   modal('🎉 새 기능 안내', `<div class="notice">
-      <ol class="nlist">
+      <ul class="nlist" style="list-style:none;padding-left:0">
         <li><b>📢 안내창 확인하기</b> : 지금까지 올라온 안내창을 다시 확인할 수 있습니다.</li>
-      </ol>
+      </ul>
       <p style="margin:10px 0 0;line-height:1.7"><b>확인 방법</b> : 톱니(⚙️) → 안내창 확인하기</p></div>`, noticeBtns(hide));
   return true;
 }
