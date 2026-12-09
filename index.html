@@ -391,6 +391,10 @@ button.segt:hover{background:var(--accent);color:#fff}
 .ed.uni .lcol > .scr .segs{flex:1 1 0;min-height:240px;max-height:none}
 .ed.uni .lcol > .scr #scrBox > textarea{flex:1 1 auto}
 .ed.uni .side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}
+.ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.ytmiss{font-size:12px;color:var(--sub)}
 .vidnone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:210px;border:2px dashed #BCCBC4;border-radius:10px;background:#F7FAF8;color:var(--sub);font-size:14px}
 .vidnone .ic{font-size:42px;line-height:1}
 .vidnone b{color:var(--ink);font-size:17px}
@@ -1187,7 +1191,7 @@ const padUser = () => GD.on && GD.me?.email ? GD.me.email.replace(/[^\w.-]/g, '_
 const gdLast = () => +localStorage.getItem('imysync:last') || 0;
 const gdPend = () => { try { return JSON.parse(localStorage.getItem('imysync:pend')) || {}; } catch { return {}; } };
 function gdMark(k, op) {
-  k = String(k); if (k.startsWith('sync:')) return;
+  k = String(k); if (k.startsWith('sync:') || (op === 'put' && k.startsWith('vid:'))) return;   // 연습 영상은 스터디 저장소(R2)에 올리지 않음 (유튜브 링크로 봄)
   const p = gdPend(); p[k] = {op, t: Date.now()}; localStorage.setItem('imysync:pend', JSON.stringify(p)); gdSoon();
 }
 // 고친 뒤 4초 동안 더 고치지 않으면 저장
@@ -1359,7 +1363,8 @@ async function gdSync({manual = false} = {}) {
     const keys = (await idbDo('readonly', st => st.getAllKeys())).map(String).filter(k => !k.startsWith('sync:'));
     for (const k of keys) if (B.blobs[k] && !blobs[k] && !pend[k]) { await rawDel(k); changed = true; }   // 다른 컴퓨터에서 지움
     for (const [k, p] of Object.entries(pend)) if (p.op === 'del') { if (blobs[k]) await gdTrash(k); delete blobs[k]; done.push([k, p.t]); }
-    const ups = [...new Set([...Object.entries(pend).filter(([, p]) => p.op === 'put').map(([k]) => k), ...keys.filter(k => !blobs[k] && !B.blobs[k])])];
+    for (const [k, p] of Object.entries(pend)) if (p.op === 'put' && k.startsWith('vid:')) done.push([k, p.t]);   // 예전에 올리려고 적어 둔 영상은 건너뜀
+    const ups = [...new Set([...Object.entries(pend).filter(([k, p]) => p.op === 'put' && !k.startsWith('vid:')).map(([k]) => k), ...keys.filter(k => !k.startsWith('vid:') && !blobs[k] && !B.blobs[k])])];
     // data.json 저장: 그사이 다른 사람이 고쳤으면(412) 이번 맞추기를 접고 바로 다시 맞춤
     const saveData = async () => {
       try {
@@ -4010,7 +4015,7 @@ function renderFolder(kind, fid) {
       ${kind === 'intv' ? '<button class="btn" id="upAll">⬆ 업로드</button>' : '<button class="btn" id="upVid">📁 영상·녹음 올리기</button>'}<button class="btn primary" id="newRec">● 녹화</button></div>
     ${recs.length ? `<div class="grid">${recs.map(r => `<div class="card rec${r.pink ? ' pink' : ''}" data-id="${esc(r.id)}">
       <div class="bd"><div class="ti ${r.title || r.unit ? '' : 'no'}">${r.title || r.unit ? esc(r.title || r.unit) : '제목을 아직 안 썼어요'}</div>
-        <div class="mt">${dstr(r.at)}${recDur(r) ? ' · ' + fmtK(recDur(r)) : ''}</div>
+        <div class="mt">${dstr(r.at)}${recDur(r) ? ' · ' + fmtK(recDur(r)) : ''}${r.yt ? ' · 📺' : !r.noMedia ? ' · <span class="ytmiss">유튜브 링크 아직 없음</span>' : ''}</div>
         </div></div>`).join('')}</div>`
     : `<div class="empty"><span class="ic">🎥</span>● 녹화로 ${K.name} 연습을 시작하세요.</div>`}`;
   $('#newRec').onclick = () => openRecorder(kind);
@@ -4404,14 +4409,21 @@ function realDuration(v) {
 }
 
 /* ---------- 기록 쓰기 / 앞뒤 자르기 ---------- */
+// 유튜브 주소(youtu.be / watch?v= / shorts / embed / live)에서 영상 ID 11자를 뽑음. 못 찾으면 ''
+function ytId(t) {
+  t = String(t || '').trim();
+  const m = t.match(/^[\w-]{11}$/) || t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})(?![\w-])/);
+  return m ? m[1] || m[0] : '';
+}
 async function openEditor(kind, rec, file) {
   // 영상·녹음 없이 받아쓴 글만으로도 기록할 수 있음 (rec도 file도 없으면 글만 있는 새 기록)
-  const K = KIND[kind], isUpload = !rec, noMedia = rec ? !!rec.noMedia : !file;
+  const K = KIND[kind], isUpload = !rec;
+  let noMedia = rec ? !!rec.noMedia : !file;
   // 면접: 한 화면(uni)에서 제목·걸린 시간 / 왼쪽 클로바노트 글·문제 사진 / 오른쪽 영상(나중에 올려도 됨) / 아래 나눠 보기·평가
   // 수업실연도 같은 틀: 제목·걸린 시간 / 왼쪽 영상 · 오른쪽 문제 사진(영상과 같은 높이) / 아래 체크리스트 (좋은 점·고칠 점 칸은 없음, 예전 글은 기록에 남아 있음)
   const uni = true, isIntv = kind === 'intv';
   let blob = noMedia ? null : file || await blobGet('vid:' + rec.id), newFile = file || null;
-  if (!noMedia && !blob) return toast('영상을 찾을 수 없어요.');
+  if (!noMedia && !blob) { if (rec?.yt) noMedia = true; else return toast('영상을 찾을 수 없어요.'); }   // 다른 컴퓨터: 유튜브 링크만 있음
   const r = rec ? {...rec} : {id: uid(), at: file?.lastModified || Date.now(), unit: '', good: '', fix: '', in: 0, type: file?.type || '', folder: CUR_FOLDER};
   const fold = D.folders(kind).find(x => x.id === (r.folder || CUR_FOLDER));   // 이 기록의 폴더
   // 체크리스트: 폴더마다 하나 (제목 = 폴더 이름). 저장한 기록에서 「📋 체크리스트」 → 폴더 제목을 골라 3·2·1로 점검
@@ -4424,7 +4436,8 @@ async function openEditor(kind, rec, file) {
       <div id="scrBox"></div></section>`;
   // 문제와 답변 나눠 보기: 받아쓴 글 칸 밖, 두 칸(받아쓴 글·오른쪽 기록 칸) 아래에서 시작 → 답변 옆 빈자리에 평가
   const sumSec = kind !== 'intv' ? '' : '<section class="scr sumwrap" id="scrSum"></section>';
-  const vboxHtml = `<div class="vbox${blob ? '' : ' hidden'}"><video ${url ? `src="${url}"` : ''} controls playsinline preload="auto"></video>
+  const ytHtml = id => `<div class="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&rel=0&playsinline=1" title="유튜브 영상" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  const vboxHtml = `<div class="vbox${blob && !r.yt ? '' : ' hidden'}"><video ${url ? `src="${url}"` : ''} controls playsinline preload="auto"></video>
         <div class="trim">
           <div class="track" id="track"><div class="sel"></div><div class="h" data-h="in"></div><div class="h" data-h="out"></div><div class="ph"></div></div>
           <div class="tr"><button class="btn small" data-a="setIn">⟦ 여기서 시작</button><button class="btn small" data-a="setOut">여기서 끝 ⟧</button>
@@ -4432,8 +4445,10 @@ async function openEditor(kind, rec, file) {
         </div></div>`;
   const picSec = `<section class="card edsec picsec"><div class="edh"><h3>문제 사진</h3><span class="sp"></span><button class="btn small" data-a="addPic">📷 사진 올리기</button></div><div class="pics" id="pics"></div></section>`;
   const ckSec = !isUpload && ckFolders.length ? `<section class="card edsec ckhost" id="ckHost"><button class="btn primary ckbtn" data-a="ckOpen" aria-expanded="false">📋 체크리스트</button><div class="cksel hidden" id="ckSel"></div><div id="ckBody"></div></section>` : '';
-  const vidSec = `<section class="card edsec vidsec"><div class="edh"><h3>영상</h3><span class="sp"></span><button class="btn small${blob ? '' : ' hidden'}" data-a="vidFs" id="vidFs" title="영상 전체화면">⛶ 전체화면</button><button class="btn small${blob ? '' : ' hidden'}" data-a="addVid" id="vidSwap">🎬 다른 영상으로 바꾸기</button></div>
-            <button class="vidnone${blob ? ' hidden' : ''}" data-a="addVid"><span class="ic">🎬</span><b>영상 올리기</b><span>${K.name} 영상이나 녹음 파일을 골라요</span></button>
+  const vidSec = `<section class="card edsec vidsec"><div class="edh"><h3>영상</h3><span class="sp"></span><button class="btn small${blob && !r.yt ? '' : ' hidden'}" data-a="vidFs" id="vidFs" title="영상 전체화면">⛶ 전체화면</button><button class="btn small${blob && !r.yt ? '' : ' hidden'}" data-a="addVid" id="vidSwap">🎬 다른 영상으로 바꾸기</button></div>
+            <div class="ytbar"><button class="btn small${blob ? '' : ' hidden'}" data-a="ytUp" id="ytUp" title="영상 파일을 저장하고 유튜브 올리기 창을 열어요">📺 유튜브에 올리기</button><button class="btn small" data-a="ytLink" id="ytLink">🔗 ${r.yt ? '유튜브 링크 바꾸기' : '유튜브 링크 붙이기'}</button><span class="ytmiss${blob && !r.yt ? '' : ' hidden'}" id="ytMiss">유튜브 링크 아직 없음</span></div>
+            <button class="vidnone${blob || r.yt ? ' hidden' : ''}" data-a="addVid"><span class="ic">🎬</span><b>영상 올리기</b><span>${K.name} 영상이나 녹음 파일을 골라요</span></button>
+            <div id="ytHost">${r.yt ? ytHtml(r.yt) : ''}</div>
             ${vboxHtml}</section>`;
   const ov = document.createElement('div'); ov.className = 'ov ed' + (uni ? ' uni' : '');
   ov.innerHTML = `<div class="bar"><button class="btn ghost" data-a="close">← 뒤로가기</button><div class="t">${K.name} 연습 기록</div>
@@ -4574,6 +4589,16 @@ async function openEditor(kind, rec, file) {
   const onFs = e => { const z = $('.piczoom', ov); if (e.key === 'Escape' && z && !z.classList.contains('hidden')) { e.stopPropagation(); z.classList.add('hidden'); } };
   document.addEventListener('keydown', onFs, true);
   // 면접: 문제 사진 칸을 영상 칸과 같은 높이로 (영상을 올리거나 바꾸면 다시 맞춤). 받아쓴 글 칸은 두 칸을 합친 높이로 늘어남
+  // 유튜브 링크가 있으면 영상 칸에 유튜브를, 없으면 이 컴퓨터의 파일을 보여 줌
+  const ytShow = () => {
+    const local = !!blob && !r.yt;
+    $('#ytHost', ov).innerHTML = r.yt ? ytHtml(r.yt) : '';
+    $('.vbox', ov).classList.toggle('hidden', !local); $('.vidnone', ov)?.classList.toggle('hidden', !!blob || !!r.yt);
+    $('#vidSwap', ov)?.classList.toggle('hidden', !local); $('#vidFs', ov)?.classList.toggle('hidden', !local);
+    $('#ytUp', ov)?.classList.toggle('hidden', !blob); $('#ytMiss', ov)?.classList.toggle('hidden', !(blob && !r.yt));
+    $('#ytLink', ov).textContent = r.yt ? '🔗 유튜브 링크 바꾸기' : '🔗 유튜브 링크 붙이기';
+    picFit();
+  };
   const picFit = () => { if (!uni) return; const vs = $('.vidsec', ov), ps = $('.picsec', ov); if (vs && ps) ps.style.height = vs.offsetHeight + 'px'; };
   const picRO = uni ? new ResizeObserver(picFit) : null;
   picRO?.observe($('.vidsec', ov)); picFit();
@@ -4734,7 +4759,27 @@ async function openEditor(kind, rec, file) {
       if ((G.head || G.points.some(p => p.trim())) && !confirm('이 문제 묶음을 지울까요?')) return;
       qa[i].groups.splice(g, 1); dirty = true; return drawSum();
     }
-    if (a === 'seek') { v.currentTime = +e.target.closest('[data-t]').dataset.t; v.play(); return; }
+    if (a === 'seek') {
+      const t = +e.target.closest('[data-t]').dataset.t;
+      if (r.yt) { const w = $('#ytHost iframe', ov)?.contentWindow, send = (func, args) => w?.postMessage(JSON.stringify({event: 'command', func, args}), '*'); send('seekTo', [t, true]); send('playVideo', []); }
+      else { v.currentTime = t; v.play(); }
+      return;
+    }
+    // 유튜브: 올리기 창 열기 / 링크 붙이기 (영상 ID만 기록에 저장)
+    if (a === 'ytLink') {
+      modal('📺 유튜브 링크', `<div class="form"><div class="fl"><label>유튜브 영상 주소</label><input type="text" id="ytIn" placeholder="https://youtu.be/…" value="${r.yt ? 'https://youtu.be/' + esc(r.yt) : ''}" autocomplete="off"><span class="hint">유튜브에 올린 영상의 주소를 붙여 넣으면 앱 안에서 바로 재생돼요.</span></div></div>`,
+        [...(r.yt ? [{label: '링크 지우기', danger: true, onClick: () => { delete r.yt; dirty = true; ytShow(); }}] : []), {label: '취소'},
+         {label: '확인', primary: true, onClick: box => {
+           const id = ytId($('#ytIn', box).value); if (!id) { toast('유튜브 주소를 알아볼 수 없어요'); return false; }
+           r.yt = id; dirty = true; v.pause(); ytShow();
+         }}],
+        box => {
+          const i = $('#ytIn', box); i.focus(); i.select();
+          i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('.mf .primary', box).click(); };
+          if (!i.value) navigator.clipboard?.readText?.().then(t => { if (!i.value && ytId(t)) { i.value = t.trim(); i.select(); } }).catch(() => {});
+        });
+      return;
+    }
     // 면접: 오른쪽 칸에 영상·녹음 올리기 (나중에 올리거나 바꿔도 됨, 저장을 눌러야 기록에 들어감)
     if (a === 'addVid') {
       const f = await pickFile('video/*,audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac'); if (!f) return;
@@ -4747,7 +4792,7 @@ async function openEditor(kind, rec, file) {
         r.audio = !v.videoWidth; $('.vbox', ov).classList.toggle('aud', r.audio); paint();
       }, {once: true});
       v.src = url;
-      $('.vbox', ov).classList.remove('hidden'); $('.vidnone', ov)?.classList.add('hidden'); $('#vidSwap', ov)?.classList.remove('hidden'); $('#vidFs', ov)?.classList.remove('hidden');
+      ytShow();
       $('#eDur', ov)?.classList.add('hidden'); $('#durTxt', ov)?.classList.remove('hidden');
       renderScript(); picFit();   // 받아쓴 글의 시간을 누르면 영상의 그 자리로
       return;
@@ -4763,9 +4808,10 @@ async function openEditor(kind, rec, file) {
       if (scrEditing) $('#scrTa', ov).focus();
       return;
     }
-    if (a === 'dl') {
+    if (a === 'dl' || a === 'ytUp') {
       const x = document.createElement('a'); x.href = url;
       x.download = `${K.name}_${dstr(r.at).replace(/\./g, '')}_${(r.unit || '연습').replace(/[\\/:*?"<>|]/g, '_')}.${r.ext || (/mp4/.test(blob.type) ? 'mp4' : 'webm')}`; x.click();
+      if (a === 'ytUp') { window.open('https://www.youtube.com/upload', '_blank', 'noopener'); toast('파일을 저장했어요. 유튜브에 올린 뒤 주소를 「유튜브 링크 붙이기」로 넣어 주세요.'); }
     }
     if (a === 'del') {
       if (!confirm(noMedia ? '이 연습 기록을 삭제할까요?' : `이 연습 기록과 ${mw()}을 삭제할까요?`)) return;
@@ -4785,7 +4831,7 @@ async function openEditor(kind, rec, file) {
         }
         if (Object.keys(ev).length) r.qaEval = ev; else delete r.qaEval; }
       if (!blob) {   // 영상 없이 글만 (면접은 나중에 영상을 올릴 수 있음)
-        if (!r.script) return toast(isIntv ? '클로바노트 글이나 영상을 올려 주세요' : '영상을 올려 주세요');
+        if (!r.script && !r.yt) return toast(isIntv ? '클로바노트 글이나 영상을 올려 주세요' : '영상을 올려 주세요');
         r.dur = r.out = parseDur($('#eDur', ov).value); r.in = 0; r.noMedia = true;
       } else {
         if (!D0) return toast(`${mw()}을 불러오는 중이에요`);
