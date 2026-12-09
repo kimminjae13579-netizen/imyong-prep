@@ -4063,7 +4063,7 @@ function renderFolder(kind, fid) {
 }
 // 유튜브 링크가 필요한 영상: 이 컴퓨터에만 있는 영상 (예전에 스터디 저장소에 올라간 영상은 제외)
 const ytNeeded = r => !r.yt && !r.noMedia && !GD.base?.blobs?.['vid:' + r.id];
-const YT_BADGE = '<svg class="ytbadge" viewBox="0 0 38 27" aria-label="유튜브 링크 아직 없음"><rect width="38" height="27" rx="8" fill="#F00"/><path d="M15 7.5v12l10.5-6z" fill="#fff"/><path d="M12 8l14 12M26 8L12 20" stroke="#1E2B27" stroke-width="5" stroke-linecap="round"/><path d="M12 8l14 12M26 8L12 20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const YT_BADGE = '<svg class="ytbadge" viewBox="0 0 38 27" aria-label="유튜브 링크 아직 없음"><rect width="38" height="27" rx="8" fill="#F00"/><path d="M15 7.5v12l10.5-6z" fill="#fff"/><path d="M13 21L25 7" stroke="#1E2B27" stroke-width="5" stroke-linecap="round"/><path d="M13 21L25 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const recDur = r => Math.max(0, (r.out ?? r.dur) - (r.in || 0));
 // 수업실연 영상 자기 점검 체크리스트 (칠판 화면의 문제별 체크리스트와는 따로)
 const PRACTICE_CHECKLIST = [
