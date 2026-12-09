@@ -1687,7 +1687,8 @@ function showNews5(next) {
         <li>이 앱을 혼자 사용하시는 분은 유튜브 링크를 올리지 않아도 됩니다. 다른 스터디원들과 영상을 나누는 분은 유튜브 링크를 꼭 붙여 주세요.</li>
       </ol>
       <p style="margin:10px 0 0;line-height:1.7">이전 방법이 더 편하셨을 텐데 조금 복잡하게 바꿔서 정말 죄송합니다. 잘 안 되는 것이 있으면 문의해 주세요. 감사합니다.</p>
-      <p class="nfight">2차 준비 파이팅!!</p></div>`, [
+      <p class="nfight">2차 준비 파이팅!!</p>
+      <p style="margin:10px 0 0;font-size:13px;color:var(--sub);line-height:1.6">(이전에 올린 영상은 놔두셔도 됩니다.)</p></div>`, [
     {label: '일주일 동안 보지 않기', onClick: () => hide(7)},
     {label: '닫기', primary: true, onClick: () => hide(1)}
   ]);
@@ -4037,7 +4038,7 @@ function renderFolder(kind, fid) {
   const recs = D.recs(kind).filter(r => r.folder === fid).sort((a, b) => b.at - a.at);
   app().innerHTML = `<div class="lhead"><h1 class="h1">${esc(f.name)}</h1>
       ${kind === 'intv' ? '<button class="btn" id="upAll">⬆ 업로드</button>' : '<button class="btn" id="upVid">📁 영상·녹음 올리기</button>'}<button class="btn primary" id="newRec">● 녹화</button></div>
-    ${recs.length ? `<div class="grid">${recs.map(r => `<div class="card rec${r.pink ? ' pink' : ''}${!r.yt && !r.noMedia ? ' noyt' : ''}" data-id="${esc(r.id)}">${!r.yt && !r.noMedia ? YT_BADGE : ''}
+    ${recs.length ? `<div class="grid">${recs.map(r => `<div class="card rec${r.pink ? ' pink' : ''}${ytNeeded(r) ? ' noyt' : ''}" data-id="${esc(r.id)}">${ytNeeded(r) ? YT_BADGE : ''}
       <div class="bd"><div class="ti ${r.title || r.unit ? '' : 'no'}">${r.title || r.unit ? esc(r.title || r.unit) : '제목을 아직 안 썼어요'}</div>
         <div class="mt">${dstr(r.at)}${recDur(r) ? ' · ' + fmtK(recDur(r)) : ''}${r.yt ? ' · 📺' : !r.noMedia ? ' · <span class="ytmiss">유튜브 링크 아직 없음</span>' : ''}</div>
         </div></div>`).join('')}</div>`
@@ -4061,6 +4062,8 @@ function renderFolder(kind, fid) {
     };
   });
 }
+// 유튜브 링크가 필요한 영상: 이 컴퓨터에만 있는 영상 (예전에 스터디 저장소에 올라간 영상은 제외)
+const ytNeeded = r => !r.yt && !r.noMedia && !GD.base?.blobs?.['vid:' + r.id];
 const YT_BADGE = '<svg class="ytbadge" viewBox="0 0 38 27" aria-label="유튜브 링크 아직 없음"><rect width="38" height="27" rx="8" fill="#F00"/><path d="M15 7.5v12l10.5-6z" fill="#fff"/></svg>';
 const recDur = r => Math.max(0, (r.out ?? r.dur) - (r.in || 0));
 // 수업실연 영상 자기 점검 체크리스트 (칠판 화면의 문제별 체크리스트와는 따로)
@@ -4471,7 +4474,7 @@ async function openEditor(kind, rec, file) {
   const picSec = `<section class="card edsec picsec"><div class="edh"><h3>문제 사진</h3><span class="sp"></span><button class="btn small" data-a="addPic">📷 사진 올리기</button></div><div class="pics" id="pics"></div></section>`;
   const ckSec = !isUpload && ckFolders.length ? `<section class="card edsec ckhost" id="ckHost"><button class="btn primary ckbtn" data-a="ckOpen" aria-expanded="false">📋 체크리스트</button><div class="cksel hidden" id="ckSel"></div><div id="ckBody"></div></section>` : '';
   const vidSec = `<section class="card edsec vidsec"><div class="edh"><h3>영상</h3><span class="sp"></span><button class="btn small${blob && !r.yt ? '' : ' hidden'}" data-a="vidFs" id="vidFs" title="영상 전체화면">⛶ 전체화면</button><button class="btn small${blob && !r.yt ? '' : ' hidden'}" data-a="addVid" id="vidSwap">🎬 다른 영상으로 바꾸기</button></div>
-            <div class="ytbar"><button class="btn small${blob ? '' : ' hidden'}" data-a="ytUp" id="ytUp" title="영상 파일을 저장하고 유튜브 올리기 창을 열어요">📺 유튜브에 올리기</button><button class="btn small" data-a="ytLink" id="ytLink">🔗 ${r.yt ? '유튜브 링크 바꾸기' : '유튜브 링크 붙이기'}</button><span class="ytmiss${blob && !r.yt ? '' : ' hidden'}" id="ytMiss">유튜브 링크 아직 없음</span></div>
+            <div class="ytbar"><button class="btn small${blob ? '' : ' hidden'}" data-a="ytUp" id="ytUp" title="영상 파일을 저장하고 유튜브 올리기 창을 열어요">📺 유튜브에 올리기</button><button class="btn small" data-a="ytLink" id="ytLink">🔗 ${r.yt ? '유튜브 링크 바꾸기' : '유튜브 링크 붙이기'}</button><span class="ytmiss${blob && ytNeeded(r) ? '' : ' hidden'}" id="ytMiss">유튜브 링크 아직 없음</span></div>
             <button class="vidnone${blob || r.yt ? ' hidden' : ''}" data-a="addVid"><span class="ic">🎬</span><b>영상 올리기</b><span>${K.name} 영상이나 녹음 파일을 골라요</span></button>
             <div id="ytHost">${r.yt ? ytHtml(r.yt) : ''}</div>
             ${vboxHtml}</section>`;
@@ -4620,7 +4623,7 @@ async function openEditor(kind, rec, file) {
     $('#ytHost', ov).innerHTML = r.yt ? ytHtml(r.yt) : '';
     $('.vbox', ov).classList.toggle('hidden', !local); $('.vidnone', ov)?.classList.toggle('hidden', !!blob || !!r.yt);
     $('#vidSwap', ov)?.classList.toggle('hidden', !local); $('#vidFs', ov)?.classList.toggle('hidden', !local);
-    $('#ytUp', ov)?.classList.toggle('hidden', !blob); $('#ytMiss', ov)?.classList.toggle('hidden', !(blob && !r.yt));
+    $('#ytUp', ov)?.classList.toggle('hidden', !blob); $('#ytMiss', ov)?.classList.toggle('hidden', !(blob && ytNeeded(r)));
     $('#ytLink', ov).textContent = r.yt ? '🔗 유튜브 링크 바꾸기' : '🔗 유튜브 링크 붙이기';
     picFit();
   };
